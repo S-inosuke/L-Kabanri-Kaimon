@@ -84,7 +84,7 @@ td.n{text-align:right}
 .btn.danger{color:var(--warn);border-color:var(--warn)}
 .confirmbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 .czc{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--bg)}
-.czc.hi{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.czc.czhi{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
 .czhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .czhead b{font-size:15px}
 .czpt{margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
@@ -93,13 +93,31 @@ td.n{text-align:right}
 .gauge i{position:absolute;inset:0 auto 0 0;background:var(--brass);border-radius:5px}
 .gauge u{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(45deg,transparent 0 4px,var(--panel) 4px 6px);opacity:.5}
 .ptbtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.ptbtns button,.czrow button{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:8px 2px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;line-height:1.2;touch-action:manipulation}
+.ptbtns button,.czrow button{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:6px 2px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;line-height:1.2;touch-action:manipulation}
 .ptbtns button small{display:block;font-weight:400;color:var(--muted);font-size:11px}
 .ptbtns button.fl{border-color:var(--brass);background:var(--brass-soft)}
-.czrow{display:flex;gap:4px;flex-wrap:wrap}
+.czrow{display:flex;gap:4px}
 .czrow button{padding:6px 8px;font-size:12px}
 .czrow button.on{background:var(--warn);border-color:var(--warn);color:var(--panel)}
 .czrow button.go{background:var(--steel);border-color:var(--steel);color:var(--panel)}
+.czsec{gap:8px;padding:8px}
+.czsec .czc{padding:8px;gap:6px}
+.czfr{font-size:12.5px;font-weight:700;color:var(--brass);font-variant-numeric:tabular-nums}
+.czfr small{color:var(--muted);font-weight:400}
+.hitag{color:var(--warn);font-size:12px;font-weight:700}
+.czpt strong{font-size:20px!important}
+.czfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.czfoot b{font-family:var(--display);font-weight:400;font-size:18px;color:var(--brass)}
+.czfoot small{color:var(--muted)}
+.czfoot button{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.czfoot button:disabled{opacity:.4;cursor:default}
+.czrow button{flex:1 1 0;min-width:0}
+.bellfab{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;border:0;border-radius:999px;background:var(--steel);color:var(--panel);
+  padding:12px 18px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:baseline;gap:8px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.bellfab b{font-family:var(--display);font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
+.bellfab small{font-weight:400;font-size:11px;opacity:.8}
+body.minus .bellfab{background:var(--warn)}
+.bellfab.flash{transform:scale(1.06)}
 .flashsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
 .flashsum div{background:var(--bg);border-radius:8px;padding:6px 4px;display:flex;flex-direction:column}
 .flashsum span{font-size:11.5px;color:var(--muted)}
@@ -117,7 +135,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
   <nav class="tabs" role="tablist" id="tabs"></nav>
 </div></header>
 
-<div class="wrap" id="app" style="padding-top:12px"></div>
+<div class="wrap" id="app" style="padding-top:12px;padding-bottom:72px"></div>
+<button class="bellfab" id="bellfab" data-k="bell" aria-label="下段ベル">ベル <b id="bellN">0</b><small id="bellR"></small></button>
 
 <script>
 (function(){
@@ -273,21 +292,18 @@ function czAct(a,t,v){
 function viewCZ(){
   const z=czState(), g=k=>st.c[k]||0, N=+st.normal||0;
   const fr=(f,n)=>(f+n)?(f/(f+n)*100).toFixed(1)+'%':'--';
-  const card=t=>{ const p=z.pts[t], hi=z.high[t], known=Math.min(p,CZ_MAX)-Math.min(z.min[t],p);
-    return `<div class="czc${hi?' hi':''}"><div class="czhead"><b>${CZN[t]}</b>${hi?'<span style="color:var(--warn);font-size:12px;font-weight:700">高確中</span>':''}<span class="czpt"><strong>${p}</strong> / ${CZ_MAX}pt</span></div>
+  const card=t=>{ const p=z.pts[t], hi=z.high[t];
+    return `<div class="czc${hi?' czhi':''}"><div class="czhead"><b>${CZN[t]}</b><span class="czfr">発光 ${fr(g('fl_'+t),g('fn_'+t))} <small>(${g('fl_'+t)}/${g('fl_'+t)+g('fn_'+t)})</small></span>${hi?'<span class="hitag">高確中</span>':''}<span class="czpt"><strong>${p}</strong>/${CZ_MAX}</span></div>
      <div class="gauge" aria-hidden="true"><i style="width:${Math.min(100,p/CZ_MAX*100)}%"></i>${z.min[t]?`<u style="width:${Math.min(100,Math.min(z.min[t],p)/CZ_MAX*100)}%"></u>`:''}</div>
      <div class="ptbtns">${PT.map(([k,l,a,b])=>`<button class="${k==='flash'?'fl':''}" data-cz="pt" data-t="${t}" data-v="${k}">${l}<small>+${hi?b:a}</small></button>`).join('')}</div>
-     <div class="czrow"><button class="${hi?'on':''}" data-cz="high" data-t="${t}">高確 ${hi?'ON':'OFF'}</button><button data-cz="min" data-t="${t}" data-v="90">残り60示唆</button><button data-cz="min" data-t="${t}" data-v="135">残り15示唆</button><button class="go" data-cz="enter" data-t="${t}">CZ突入</button><button data-cz="douran" data-t="${t}">銅藍CZ</button></div>
-     <p class="note">発光率 ${fr(g('fl_'+t),g('fn_'+t))}（通常${g('fn_'+t)}・発光${g('fl_'+t)}）${z.entry[t].length?` ／ 突入時 ${z.entry[t].join('・')}pt`:''}</p></div>`; };
+     <div class="czrow"><button class="${hi?'on':''}" data-cz="high" data-t="${t}">高確${hi?'ON':''}</button><button data-cz="min" data-t="${t}" data-v="90">残60</button><button data-cz="min" data-t="${t}" data-v="135">残15</button><button class="go" data-cz="enter" data-t="${t}">CZ突入</button><button data-cz="douran" data-t="${t}">銅藍</button></div></div>`; };
   const fa=g('fl_mumei')+g('fl_ikoma'), na=g('fn_mumei')+g('fn_ikoma');
   const czs=[['無名',g('cz_mumei')],['生駒',g('cz_ikoma')],['銅藍',g('cz_douran')]], czt=czs.reduce((a,x)=>a+x[1],0);
   const all=[...z.entry.mumei,...z.entry.ikoma];
-  return `<section class="card"><h2>CZポイント <small>チャンス目でタップ</small></h2>
-   <div class="flashsum"><div><span>無名 発光率</span><b>${fr(g('fl_mumei'),g('fn_mumei'))}</b></div><div><span>生駒 発光率</span><b>${fr(g('fl_ikoma'),g('fn_ikoma'))}</b></div><div class="all"><span>合計 発光率</span><b>${fr(fa,na)}</b></div></div>
-   <p class="note">合計 ${fa}/${fa+na}回。目安は設定1 約10%・設定6 約18%（実戦値）。高確中のポイントは発光率に数えません。</p>
-   ${card('mumei')}${card('ikoma')}
-   <div class="czrow"><button data-cz="undo" ${undoStack.length?'':'disabled'}>1つ取り消す</button></div>
-   <p class="note">CZ回数 ${czs.map(([n,v])=>`${n}${v}`).join('・')}（計${czt}回${N&&czt?`、1/${(N/czt).toFixed(1)}`:''}）${all.length?` ／ 突入時の平均 ${(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1)}pt`:''}</p></section>`;
+  return `<section class="card czsec">${card('mumei')}${card('ikoma')}
+   <div class="czfoot"><span>合計発光 <b>${fr(fa,na)}</b> <small>(${fa}/${fa+na})</small></span><button data-cz="undo" ${undoStack.length?'':'disabled'}>1つ取り消す</button></div>
+   <p class="note">CZ ${czs.map(([n,v])=>`${n}${v}`).join('・')}（計${czt}回${N&&czt?`、1/${(N/czt).toFixed(1)}`:''}）${all.length?` ／ 突入時 平均${(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1)}pt（無名 ${z.entry.mumei.join('・')||'-'}／生駒 ${z.entry.ikoma.join('・')||'-'}）`:''}</p>
+   <p class="note">発光率の目安：設定1 約10%・設定6 約18%（実戦値）。高確中は発光率に数えません。残60・残15は90pt・135ptまで引き上げます。</p></section>`;
 }
 
 function viewNormal(){
@@ -297,7 +313,7 @@ function viewNormal(){
    <label for="normal">通常時ゲーム数<input id="normal" inputmode="numeric" value="${esc(st.normal)}" placeholder="例 2250"></label></div>
    <p class="note">通常時G数を入れないと初当り確率は判定に使いません。</p></section>
    <section class="card"><h2>通常時</h2><div class="grid">
-   ${tile('bell','下段ベル',{rate:rate(g('bell'),T)})}${tile('hit','初当り（ボーナス全部）',{rate:rate(g('hit'),N)})}
+   ${tile('hit','初当り（ボーナス全部）',{rate:rate(g('hit'),N)})}
    ${tile('st','うちST突入',{rate:share(g('st'),g('hit'))})}</div>
    <p class="note">STはカウンターの「ST」ではなく、当日履歴でSTに入った初当りの回数を数えます（ST中の当たりは入れない）。</p></section>
    <section class="card"><h2>周期・裏景之</h2><div class="grid">
@@ -356,6 +372,7 @@ function render(){
   $('#mini').innerHTML=SS.map(s=>`<div class="${s===r.best?'best':''}${r.alive[s]?'':' dead'}">${s}:${(r.post[s]*100).toFixed(0)}</div>`).join('');
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${l}</button>`).join('');
   const v={normal:viewNormal,voice:viewVoice,chara:viewChara,item:viewItem,conf:viewConf,result:()=>viewResult(r)}[st.tab]();
+  { const n=st.c.bell||0, T=+st.total||0; $('#bellN').textContent=n; $('#bellR').textContent=n&&T?'1/'+(T/n).toFixed(1):''; }
   const tools=`<div class="toolbar"><button class="btn${minus?' on':''}" id="minus">${minus?'減らすモード中（タップで−1）':'押し間違いを直す（−1モード）'}</button>
    ${confirmReset?`<span class="confirmbox">全部0に戻しますか？<button class="btn danger" id="resetYes">戻す</button><button class="btn" id="resetNo">やめる</button></span>`:'<button class="btn danger" id="reset">新しい台にする</button>'}</div>`;
   const focusId=document.activeElement&&document.activeElement.id;
@@ -369,7 +386,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.tab){st.tab=t.dataset.tab;save();render();window.scrollTo(0,0);return;}
   if(t.dataset.cz){ if(t.dataset.cz==='undo'){ const u=undoStack.pop(); if(u){const o=JSON.parse(u);st.c=o.c;st.cz=o.cz;} } else czAct(t.dataset.cz,t.dataset.t,t.dataset.v); save(); render(); return; }
   if(t.dataset.k){const k=t.dataset.k;st.c[k]=Math.max(0,(st.c[k]||0)+(minus?-1:1));save();render();
-    const nt=document.querySelector(`[data-k="${k}"]`); if(nt){nt.classList.add('flash');setTimeout(()=>nt.classList.remove('flash'),150);} return;}
+    const nt=document.querySelector(`.tile[data-k="${k}"]`)||(k==='bell'?$('#bellfab'):null); if(nt){nt.classList.add('flash');setTimeout(()=>nt.classList.remove('flash'),150);} return;}
   if(t.dataset.r){st.charaR=+t.dataset.r;save();render();return;}
   if(t.id==='minus'){minus=!minus;render();return;}
   if(t.id==='reset'){confirmReset=true;render();return;}
