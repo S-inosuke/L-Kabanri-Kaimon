@@ -83,6 +83,29 @@ td.n{text-align:right}
 .btn.on{background:var(--warn);border-color:var(--warn);color:var(--panel)}
 .btn.danger{color:var(--warn);border-color:var(--warn)}
 .confirmbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.czc{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--bg)}
+.czc.hi{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.czhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.czhead b{font-size:15px}
+.czpt{margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+.czpt strong{font-family:var(--display);font-weight:400;font-size:24px;color:var(--fg)}
+.gauge{position:relative;height:10px;background:var(--bar);border-radius:5px;overflow:hidden}
+.gauge i{position:absolute;inset:0 auto 0 0;background:var(--brass);border-radius:5px}
+.gauge u{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(45deg,transparent 0 4px,var(--panel) 4px 6px);opacity:.5}
+.ptbtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.ptbtns button,.czrow button{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:8px 2px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;line-height:1.2;touch-action:manipulation}
+.ptbtns button small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.ptbtns button.fl{border-color:var(--brass);background:var(--brass-soft)}
+.czrow{display:flex;gap:4px;flex-wrap:wrap}
+.czrow button{padding:6px 8px;font-size:12px}
+.czrow button.on{background:var(--warn);border-color:var(--warn);color:var(--panel)}
+.czrow button.go{background:var(--steel);border-color:var(--steel);color:var(--panel)}
+.flashsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.flashsum div{background:var(--bg);border-radius:8px;padding:6px 4px;display:flex;flex-direction:column}
+.flashsum span{font-size:11.5px;color:var(--muted)}
+.flashsum b{font-family:var(--display);font-weight:400;font-size:20px;font-variant-numeric:tabular-nums}
+.flashsum div.all{background:var(--brass-soft)}
+.flashsum div.all b{color:var(--brass)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tile:active{transform:none}}
 </style>
@@ -229,9 +252,47 @@ function tile(key,label,opts={}){
 const rate=(k,n)=>k>0&&n>0?'1/'+(n/k).toFixed(1):'';
 const share=(k,n)=>n>0?(k/n*100).toFixed(1)+'%':'';
 
+/* ---------- CZポイント管理 ---------- */
+const CZN={mumei:'無名',ikoma:'生駒'};
+const PT=[['normal','通常',1,15],['flash','発光',15,15],['combo','複合',15,30],['allstar','オール',30,60],['unknown','不明',1,15]];
+const CZ_MAX=150;
+const czInit=()=>({pts:{mumei:0,ikoma:0},high:{mumei:false,ikoma:false},min:{mumei:0,ikoma:0},entry:{mumei:[],ikoma:[]}});
+function czState(){ if(!st.cz) st.cz=czInit(); return st.cz; }
+let undoStack=[];
+function snap(){ undoStack.push(JSON.stringify({c:st.c,cz:st.cz})); if(undoStack.length>40) undoStack.shift(); }
+function czAct(a,t,v){
+  const z=czState(); snap();
+  if(a==='pt'){ const d=PT.find(x=>x[0]===v); const hi=z.high[t]; z.pts[t]+=hi?d[3]:d[2];
+    if(!hi&&v==='normal') st.c['fn_'+t]=(st.c['fn_'+t]||0)+1;   // 発光率は高確中以外の通常/発光だけで数える
+    if(!hi&&v==='flash') st.c['fl_'+t]=(st.c['fl_'+t]||0)+1; }
+  else if(a==='high'){ z.high[t]=!z.high[t]; }
+  else if(a==='min'){ const m=+v; if(z.pts[t]<m){ z.min[t]+=m-z.pts[t]; z.pts[t]=m; } else undoStack.pop(); }
+  else if(a==='enter'||a==='douran'){ z.entry[t].push(Math.max(0,z.pts[t]-z.min[t])); z.pts[t]=0; z.min[t]=0; z.high[t]=false;
+    const k=a==='douran'?'cz_douran':'cz_'+t; st.c[k]=(st.c[k]||0)+1; }
+}
+function viewCZ(){
+  const z=czState(), g=k=>st.c[k]||0, N=+st.normal||0;
+  const fr=(f,n)=>(f+n)?(f/(f+n)*100).toFixed(1)+'%':'--';
+  const card=t=>{ const p=z.pts[t], hi=z.high[t], known=Math.min(p,CZ_MAX)-Math.min(z.min[t],p);
+    return `<div class="czc${hi?' hi':''}"><div class="czhead"><b>${CZN[t]}</b>${hi?'<span style="color:var(--warn);font-size:12px;font-weight:700">高確中</span>':''}<span class="czpt"><strong>${p}</strong> / ${CZ_MAX}pt</span></div>
+     <div class="gauge" aria-hidden="true"><i style="width:${Math.min(100,p/CZ_MAX*100)}%"></i>${z.min[t]?`<u style="width:${Math.min(100,Math.min(z.min[t],p)/CZ_MAX*100)}%"></u>`:''}</div>
+     <div class="ptbtns">${PT.map(([k,l,a,b])=>`<button class="${k==='flash'?'fl':''}" data-cz="pt" data-t="${t}" data-v="${k}">${l}<small>+${hi?b:a}</small></button>`).join('')}</div>
+     <div class="czrow"><button class="${hi?'on':''}" data-cz="high" data-t="${t}">高確 ${hi?'ON':'OFF'}</button><button data-cz="min" data-t="${t}" data-v="90">残り60示唆</button><button data-cz="min" data-t="${t}" data-v="135">残り15示唆</button><button class="go" data-cz="enter" data-t="${t}">CZ突入</button><button data-cz="douran" data-t="${t}">銅藍CZ</button></div>
+     <p class="note">発光率 ${fr(g('fl_'+t),g('fn_'+t))}（通常${g('fn_'+t)}・発光${g('fl_'+t)}）${z.entry[t].length?` ／ 突入時 ${z.entry[t].join('・')}pt`:''}</p></div>`; };
+  const fa=g('fl_mumei')+g('fl_ikoma'), na=g('fn_mumei')+g('fn_ikoma');
+  const czs=[['無名',g('cz_mumei')],['生駒',g('cz_ikoma')],['銅藍',g('cz_douran')]], czt=czs.reduce((a,x)=>a+x[1],0);
+  const all=[...z.entry.mumei,...z.entry.ikoma];
+  return `<section class="card"><h2>CZポイント <small>チャンス目でタップ</small></h2>
+   <div class="flashsum"><div><span>無名 発光率</span><b>${fr(g('fl_mumei'),g('fn_mumei'))}</b></div><div><span>生駒 発光率</span><b>${fr(g('fl_ikoma'),g('fn_ikoma'))}</b></div><div class="all"><span>合計 発光率</span><b>${fr(fa,na)}</b></div></div>
+   <p class="note">合計 ${fa}/${fa+na}回。目安は設定1 約10%・設定6 約18%（実戦値）。高確中のポイントは発光率に数えません。</p>
+   ${card('mumei')}${card('ikoma')}
+   <div class="czrow"><button data-cz="undo" ${undoStack.length?'':'disabled'}>1つ取り消す</button></div>
+   <p class="note">CZ回数 ${czs.map(([n,v])=>`${n}${v}`).join('・')}（計${czt}回${N&&czt?`、1/${(N/czt).toFixed(1)}`:''}）${all.length?` ／ 突入時の平均 ${(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1)}pt`:''}</p></section>`;
+}
+
 function viewNormal(){
   const g=k=>st.c[k]||0, T=+st.total||0, N=+st.normal||0;
-  return `<section class="card"><h2>ゲーム数 <small>データカウンターの数字を入れる</small></h2>
+  return viewCZ()+`<section class="card"><h2>ゲーム数 <small>データカウンターの数字を入れる</small></h2>
    <div class="inputs"><label for="total">総ゲーム数<input id="total" inputmode="numeric" value="${esc(st.total)}" placeholder="例 3200"></label>
    <label for="normal">通常時ゲーム数<input id="normal" inputmode="numeric" value="${esc(st.normal)}" placeholder="例 2250"></label></div>
    <p class="note">通常時G数を入れないと初当り確率は判定に使いません。</p></section>
@@ -239,10 +300,6 @@ function viewNormal(){
    ${tile('bell','下段ベル',{rate:rate(g('bell'),T)})}${tile('hit','初当り（ボーナス全部）',{rate:rate(g('hit'),N)})}
    ${tile('st','うちST突入',{rate:share(g('st'),g('hit'))})}</div>
    <p class="note">STはカウンターの「ST」ではなく、当日履歴でSTに入った初当りの回数を数えます（ST中の当たりは入れない）。</p></section>
-   <section class="card"><h2>チャンス目（CZポイント）の発光</h2><div class="grid">
-   ${tile('fn_mumei','無名 通常')}${tile('fl_mumei','無名 発光',{rate:share(g('fl_mumei'),g('fl_mumei')+g('fn_mumei'))})}
-   ${tile('fn_ikoma','生駒 通常')}${tile('fl_ikoma','生駒 発光',{rate:share(g('fl_ikoma'),g('fl_ikoma')+g('fn_ikoma'))})}</div>
-   ${(()=>{const a=g('fl_mumei')+g('fl_ikoma'),n=a+g('fn_mumei')+g('fn_ikoma');return `<p class="note"><b style="color:var(--fg)">合計の発光率 ${n?(a/n*100).toFixed(1)+'%':'--'}</b>（${a}/${n}回）。目安：設定1 約10%、設定6 約18%（実戦値）。</p>`;})()}</section>
    <section class="card"><h2>周期・裏景之</h2><div class="grid">
    ${tile('s3n','3周期目に到達')}${tile('s3w','3周期目で当選',{rate:share(g('s3w'),g('s3n'))})}
    ${tile('s4n','4周期目に到達')}${tile('s4w','4周期目で当選',{rate:share(g('s4w'),g('s4n'))})}
@@ -310,13 +367,14 @@ function render(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t) return;
   if(t.dataset.tab){st.tab=t.dataset.tab;save();render();window.scrollTo(0,0);return;}
+  if(t.dataset.cz){ if(t.dataset.cz==='undo'){ const u=undoStack.pop(); if(u){const o=JSON.parse(u);st.c=o.c;st.cz=o.cz;} } else czAct(t.dataset.cz,t.dataset.t,t.dataset.v); save(); render(); return; }
   if(t.dataset.k){const k=t.dataset.k;st.c[k]=Math.max(0,(st.c[k]||0)+(minus?-1:1));save();render();
     const nt=document.querySelector(`[data-k="${k}"]`); if(nt){nt.classList.add('flash');setTimeout(()=>nt.classList.remove('flash'),150);} return;}
   if(t.dataset.r){st.charaR=+t.dataset.r;save();render();return;}
   if(t.id==='minus'){minus=!minus;render();return;}
   if(t.id==='reset'){confirmReset=true;render();return;}
   if(t.id==='resetNo'){confirmReset=false;render();return;}
-  if(t.id==='resetYes'){const tab=st.tab;st=blank();st.tab=tab;confirmReset=false;minus=false;save();render();return;}
+  if(t.id==='resetYes'){const tab=st.tab;st=blank();undoStack=[];st.tab=tab;confirmReset=false;minus=false;save();render();return;}
   if(t.id==='optVoice'){st.opt.voice=!st.opt.voice;save();render();return;}
   if(t.id==='optMumei'){st.opt.mumeiConfirmOnly=!st.opt.mumeiConfirmOnly;save();render();return;}
 });
