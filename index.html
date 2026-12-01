@@ -112,6 +112,8 @@ td.n{text-align:right}
 .czfoot button{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .czfoot button:disabled{opacity:.4;cursor:default}
 .czrow button{flex:1 1 0;min-width:0}
+.czrow button.hib{flex:2 1 0;padding:11px 4px;font-size:14px;border-width:2px;border-color:var(--warn);color:var(--warn)}
+.czrow button.hib.on{color:var(--panel)}
 .bottombar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);
   padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 .bbin{max-width:640px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px}
@@ -318,14 +320,14 @@ function viewCZ(){
     return `<div class="czc${hi?' czhi':''}"><div class="czhead"><b>${CZN[t]}</b><span class="czfr">発光 ${fr(g('fl_'+t),g('fn_'+t))} <small>(${g('fl_'+t)}/${g('fl_'+t)+g('fn_'+t)})</small></span>${hi?'<span class="hitag">高確中</span>':''}<span class="czpt"><strong>${p}</strong>/${CZ_MAX}</span></div>
      <div class="gauge" aria-hidden="true"><i style="width:${Math.min(100,p/CZ_MAX*100)}%"></i>${z.min[t]?`<u style="width:${Math.min(100,Math.min(z.min[t],p)/CZ_MAX*100)}%"></u>`:''}</div>
      <div class="ptbtns">${PT.map(([k,l,a,b])=>`<button class="${k==='flash'?'fl':''}" data-cz="pt" data-t="${t}" data-v="${k}">${l}<small>+${hi?b:a}</small></button>`).join('')}</div>
-     <div class="czrow"><button class="${hi?'on':''}" data-cz="high" data-t="${t}">高確${hi?'ON':''}</button><button data-cz="min" data-t="${t}" data-v="90">残60</button><button data-cz="min" data-t="${t}" data-v="135">残15</button><button class="go" data-cz="enter" data-t="${t}">CZ突入</button><button data-cz="douran" data-t="${t}">銅藍</button></div></div>`; };
+     <div class="czrow"><button class="hib${hi?' on':''}" data-cz="high" data-t="${t}">${hi?'高確中 → 解除':'高確にする'}</button><button class="go" data-cz="enter" data-t="${t}">CZ突入</button><button data-cz="douran" data-t="${t}">銅藍</button></div></div>`; };
   const fa=g('fl_mumei')+g('fl_ikoma'), na=g('fn_mumei')+g('fn_ikoma');
   const czs=[['無名',g('cz_mumei')],['生駒',g('cz_ikoma')],['銅藍',g('cz_douran')]], czt=czs.reduce((a,x)=>a+x[1],0);
   const all=[...z.entry.mumei,...z.entry.ikoma];
   return `<section class="card czsec">${card('mumei')}${card('ikoma')}
    <div class="czfoot"><span>合計発光 <b>${fr(fa,na)}</b> <small>(${fa}/${fa+na})</small></span></div>
    <p class="note">CZ ${czs.map(([n,v])=>`${n}${v}`).join('・')}（計${czt}回${N&&czt?`、1/${(N/czt).toFixed(1)}`:''}）${all.length?` ／ 突入時 平均${(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1)}pt（無名 ${z.entry.mumei.join('・')||'-'}／生駒 ${z.entry.ikoma.join('・')||'-'}）`:''}</p>
-   <p class="note">発光率の目安：設定1 約10%・設定6 約18%（実戦値）。高確中は発光率に数えません。残60・残15は90pt・135ptまで引き上げます。</p></section>`;
+   <p class="note">発光率の目安：設定1 約10%・設定6 約18%（実戦値）。高確中は発光率に数えません。</p></section>`;
 }
 
 function viewNormal(){
