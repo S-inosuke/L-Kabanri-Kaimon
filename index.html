@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>海門カウンター</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0}
+/* 鉄の車両のような落ち着いたスチールグレーに、真鍮色のアクセント。上に判定バー、下にカウンター */
+:root{
+  --bg:#eef0f2; --panel:#ffffff; --line:#d5d9de; --fg:#1d2329; --muted:#5f6973;
+  --brass:#a8741a; --brass-soft:#f3e6cc; --steel:#3b4a58; --good:#2f7d4f; --warn:#b0412e; --bar:#c9ced4;
+  --display:"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif;
+  --body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181c; --panel:#1d2329; --line:#323b44; --fg:#e7eaed; --muted:#9aa4ad;
+  --brass:#e0a948; --brass-soft:#3a2f1c; --steel:#9db0c2; --good:#5fc48a; --warn:#ec7b66; --bar:#3a444e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181c; --panel:#1d2329; --line:#323b44; --fg:#e7eaed; --muted:#9aa4ad;
+  --brass:#e0a948; --brass-soft:#3a2f1c; --steel:#9db0c2; --good:#5fc48a; --warn:#ec7b66; --bar:#3a444e; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-block:0 40px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
+  margin-inline:calc(-1 * max(12px,env(safe-area-inset-left,0px)));padding:8px max(12px,env(safe-area-inset-left,0px))}
+.topin{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.toprow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font-family:var(--display);font-size:17px;margin:0;font-weight:400;letter-spacing:.02em}
+.hi{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
+.hi b{font-family:var(--display);font-weight:400;font-size:22px;color:var(--brass)}
+.mini{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.mini div{font-size:11px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted);border-radius:4px;padding:1px 0;background:var(--bg)}
+.mini div.dead{text-decoration:line-through;opacity:.5}
+.mini div.best{background:var(--brass-soft);color:var(--fg);font-weight:700}
+nav.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+@media (min-width:560px){nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+nav.tabs button{min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--steel);border-color:var(--steel);color:var(--panel)}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+h2{font-size:14px;margin:0;color:var(--steel);letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+h2 small{font-weight:400;color:var(--muted);font-size:12px;letter-spacing:0}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inputs label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:2px}
+.inputs input{font:inherit;font-size:18px;font-variant-numeric:tabular-nums;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:100%}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media (min-width:520px){.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{position:relative;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 10px;min-height:62px;text-align:left;font:inherit;color:var(--fg);cursor:pointer;
+  display:flex;flex-direction:column;justify-content:space-between;gap:2px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.tile:active{transform:scale(.97)}
+.tile .nm{font-size:12.5px;line-height:1.3;font-weight:500}
+.tile .ct{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.tile .rt{position:absolute;right:8px;bottom:8px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tile.conf{border-color:var(--brass)}
+.tile.conf .nm::after{content:" ★";color:var(--brass)}
+.tile.flash{background:var(--brass-soft)}
+body.minus .tile{border-style:dashed;border-color:var(--warn)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--steel);color:var(--panel);border-color:var(--steel)}
+.note{font-size:12px;color:var(--muted);margin:0}
+.bars{display:flex;flex-direction:column;gap:6px}
+.barrow{display:grid;grid-template-columns:3.2em 1fr 3.6em;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.track{height:14px;background:var(--bar);border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--steel);border-radius:4px}
+.barrow.best .fill{background:var(--brass)}
+.barrow.dead{opacity:.45}
+.big{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline}
+.big div{display:flex;flex-direction:column}
+.big span{font-size:12px;color:var(--muted)}
+.big b{font-family:var(--display);font-weight:400;font-size:28px;font-variant-numeric:tabular-nums}
+.big b.acc{color:var(--brass)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n{text-align:right}
+.alt{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.alt div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:3px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.btn.on{background:var(--warn);border-color:var(--warn);color:var(--panel)}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+.confirmbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.tile:active{transform:none}}
+</style>
+
+</head><body>
+<header class="top"><div class="topin">
+  <div class="toprow"><h1>海門カウンター</h1><span class="hi">設定4以上 <b id="hiTop">--</b></span></div>
+  <div class="mini" id="mini"></div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</div></header>
+
+<div class="wrap" id="app" style="padding-top:12px"></div>
+
+<script>
+(function(){
+'use strict';
+const SS=[1,2,3,4,5,6];
+const lerp=(a,b,s)=>a+(b-a)*(s-1)/5;
+const norm=o=>{const t=Object.values(o).reduce((a,b)=>a+b,0);const r={};for(const k in o)r[k]=t?o[k]/t:0;return r;};
+
+/* ---------- 公表値 ---------- */
+const BELL={1:1/121.1,2:1/114.4,3:1/112.8,4:1/106.2,5:1/104.2,6:1/99.1};
+const HIT ={1:1/254.2,2:1/242.3,3:1/239.6,4:1/214.0,5:1/203.2,6:1/195.1};
+const STP ={1:1/422.5,2:1/405.9,3:1/398.7,4:1/357.2,5:1/332.6,6:1/318.5};
+const STC={};SS.forEach(s=>STC[s]=STP[s]/HIT[s]);
+const SH3={1:.184,2:.238,3:.211,4:.285,5:.324,6:.371};
+const SH4={1:.336,2:.352,3:.363,4:.402,5:.434,6:.469};
+const URA={1:.062,2:.062,3:.066,4:.109,5:.25,6:.332};
+const TR_EDGE=[1000,2000,3000,4000,5000,6000,7000,8000,1e9];
+const TROPHY={1:[0,0,0,0,0,0,0,0,0],2:[.10,.08,.08,.08,.08,.15,.15,.20,.10],3:[.25,.19,.19,.19,.19,.30,.30,.35,.25],
+  4:[.50,.27,.27,.27,.27,.80,.80,.90,.50],5:[.76,.50,.50,.50,.50,1.30,1.30,1.40,.76],6:[1.03,.65,.65,.65,.65,1.80,1.80,1.80,1.03]};
+function trophyRate(s,T){ if(T<=0) return TROPHY[s][0]/100; let acc=0,prev=0;
+  for(let i=0;i<TR_EDGE.length;i++){const e=TR_EDGE[i];acc+=Math.max(0,Math.min(T,e)-prev)*TROPHY[s][i];prev=e;if(T<=e)break;} return acc/T/100; }
+const ch=(f,m,b)=>norm({f,m,b});
+const CHARA=[
+ {1:ch(50,50,0),2:ch(57.5,42.5,0),3:ch(41.5,58.5,0),4:ch(58.5,41.4,.1),5:ch(39.9,60,.1),6:ch(60,39.85,.15)},
+ {1:ch(50,50,0),2:ch(57.5,42.5,0),3:ch(41.5,58.5,0),4:ch(58.5,39.5,2),5:ch(38,60,2),6:ch(60,37,3)},
+ {1:ch(50,50,0),2:ch(57.5,42.5,0),3:ch(41.5,58.5,0),4:ch(58.5,31.5,10),5:ch(30,60,10),6:ch(60,25,15)}];
+
+/* ---------- 示唆の定義（カウンターの並び） ---------- */
+const VOICE_KEYS=[
+ ['v_f','女性ボイス（下記以外）'],['v_m','男性ボイス（下記以外）'],['v_syukon','無名「シュコンシュコン」'],['v_manju','菖蒲「おまんじゅう」'],
+ ['v_hokore','生駒「誇れる」'],['v_anoyo','来栖「あの世で」'],['v_k1','景之「なぜ言わなかった」'],['v_k2','景之「ヒトかカバネか」'],
+ ['v_k3','景之「今年は最後かな」'],['v_mumei','無名「普通じゃないね」'],['v_none','ボイスなし']];
+const ITEM_KEYS=[['i_tsuranuki','ツラヌキ筒'],['i_tanju','無名の短銃'],['i_jiketsu','自決袋'],['i_katana','来栖の刀'],['i_kendama','無名のけん玉'],
+ ['i_yumi','菖蒲の弓'],['i_butterfly','ミヤマカラスアゲハ'],['i_shokichi','小吉'],['i_chukichi','中吉'],['i_daikichi','大吉']];
+const ST_KEYS=[['st_tetsu','鉄下駄（通常）'],['st_shugo','集合'],['st_mizugi','水着']];
+const CONF_KEYS=[['t_bronze','トロフィー 銅'],['t_silver','トロフィー 銀'],['t_gold','トロフィー 金'],['t_kirin','トロフィー キリン柄'],['t_rainbow','トロフィー 虹'],
+ ['a44','連打 +44'],['a55','連打 +55'],['a66','連打 +66'],['a77','連打 +77'],['s456','456枚OVER'],['s666','666枚OVER']];
+// [キー, 以上確定, 否定する設定, 表示]
+const CONFIRM=[['v_mumei',2,[],'2以上'],['v_none',5,[],'5以上'],['i_katana',0,[2,3],'2・3否定'],['i_kendama',0,[1,3],'1・3否定'],
+ ['i_shokichi',2,[],'2以上'],['i_chukichi',4,[],'4以上'],['i_daikichi',6,[],'6'],['c_biba',4,[],'4以上'],['st_mizugi',6,[],'6'],
+ ['t_bronze',2,[],'2以上'],['t_silver',3,[],'3以上'],['t_gold',4,[],'4以上'],['t_kirin',5,[],'5以上'],['t_rainbow',6,[],'6'],
+ ['a44',4,[],'4以上'],['a55',5,[],'5以上'],['a66',6,[],'6'],['a77',6,[],'6'],['s456',4,[],'4以上'],['s666',6,[],'6']];
+const CONF_LABEL={};CONFIRM.forEach(c=>CONF_LABEL[c[0]]=c[3]);
+const killed=(key,s)=>{const c=CONFIRM.find(x=>x[0]===key);return c&&((c[1]&&s<c[1])||c[2].includes(s));};
+
+/* ---------- ボイス・くじの表（設定1・6の実戦値から、このツール独自の割り振りで作る） ---------- */
+const V_LO={v_f:44,v_m:41.3,v_syukon:.6,v_manju:.8,v_hokore:1,v_anoyo:1.3,v_k1:9.9,v_k2:.9,v_k3:.3,v_mumei:0,v_none:0};
+const V_HI={v_f:42.5,v_m:31,v_syukon:2.5,v_manju:2.9,v_hokore:1.4,v_anoyo:1.2,v_k1:14.6,v_k2:2.2,v_k3:1.2,v_mumei:.4,v_none:.2};
+const V_DIR={v_f:'even',v_m:'odd',v_syukon:'even',v_manju:'even',v_hokore:'odd',v_anoyo:'odd'};
+function tilt(s,dir){ // 偶数示唆は偶数設定で、奇数示唆は奇数設定で、進み具合を0.2だけずらす
+  const t=(s-1)/5; if(!dir) return t; const fav=(dir==='even')===(s%2===0);
+  return Math.min(1,Math.max(0,t+(fav?.2:-.2))); }
+const I_LO={i_tsuranuki:36,i_tanju:30,i_jiketsu:12.5,i_katana:1.6,i_kendama:0,i_yumi:5,i_butterfly:.01,i_shokichi:0,i_chukichi:0,i_daikichi:0};
+const I_HI={i_tsuranuki:24,i_tanju:27.1,i_jiketsu:21.5,i_katana:4.4,i_kendama:4.1,i_yumi:11.2,i_butterfly:2.6,i_shokichi:3.1,i_chukichi:.7,i_daikichi:1.2};
+function buildTable(lo,hi,dir,special){
+  const t={}; SS.forEach(s=>{const r={};
+    for(const k in lo){ let v=s===1?lo[k]:s===6?hi[k]:lo[k]+(hi[k]-lo[k])*tilt(s,dir&&dir[k]);
+      if(special) v=special(k,s,v); if(killed(k,s)) v=0; r[k]=Math.max(0,v);} t[s]=norm(r);}); return t; }
+const VOICE0=buildTable(V_LO,V_HI,V_DIR);
+const ITEM0=buildTable(I_LO,I_HI,null,(k,s,v)=>{ // 公表の傾向：設定4でツラヌキ筒・設定3で短銃・設定1で自決袋が出にくい
+  if(k==='i_tsuranuki'&&s===4) return v/2; if(k==='i_tanju'&&s===3) return v/2; return v;});
+
+/* ---------- 設定が分かった台のデータで表を更新（学習） ---------- */
+const KNOWN=[ // 2026-12-01 設定6 2台（ユーザー実戦）
+ {s:6,v:{v_f:39,v_m:36,v_syukon:1,v_manju:3,v_hokore:0,v_anoyo:2,v_k1:12,v_k2:2,v_k3:2,v_mumei:1,v_none:0}},
+ {s:6,v:{v_f:33,v_m:28,v_syukon:1,v_manju:1,v_hokore:0,v_anoyo:1,v_k1:9,v_k2:0,v_k3:0,v_mumei:0,v_none:0},
+      i:{i_tsuranuki:10,i_tanju:6,i_jiketsu:8,i_katana:0,i_kendama:4,i_yumi:3,i_butterfly:0,i_shokichi:1,i_chukichi:1,i_daikichi:0}}];
+function learn(base,field,strength){
+  const out={}; SS.forEach(s=>{ const obs={}; let n=0;
+    for(const k in base[s]){obs[k]=0;} KNOWN.filter(r=>r.s===s&&r[field]).forEach(r=>{for(const k in r[field]){obs[k]+=r[field][k];n+=r[field][k];}});
+    const r={}; for(const k in base[s]) r[k]=base[s][k]>0?(strength*base[s][k]+obs[k])/(strength+n):0; out[s]=norm(r);}); return out; }
+const VOICE=learn(VOICE0,'v',300), ITEM=learn(ITEM0,'i',150);
+const SHUGO={};SS.forEach(s=>SHUGO[s]=lerp(.007,.062,s));
+
+/* ---------- 計算 ---------- */
+const W={bell:1,hit:1,st:1,chara:1,ura:1,trophy:1,shuki:.6,voice:.6,item:.5,stscreen:.5};
+const FNAME={bell:'下段ベル',hit:'初当り',st:'ST突入（初当り中）',shuki:'3・4周期目の当選',ura:'裏景之',trophy:'トロフィーの出やすさ',voice:'サンド目ボイス',item:'アイテムくじ',chara:'キャラ紹介',stscreen:'ST終了画面（集合）'};
+const EPS=1e-9;
+const bin=(k,n,p)=>{if(n<=0)return 0;p=Math.min(Math.max(p,EPS),1-EPS);return k*Math.log(p)+(n-k)*Math.log(1-p);};
+const mult=(c,p)=>{let x=0;for(const k in c)if(c[k]>0)x+=c[k]*Math.log(Math.max(EPS,p[k]||EPS));return x;};
+
+function factors(st,opt){
+  const c=st.c, g=k=>c[k]||0, T=+st.total||0, N=+st.normal||0, f={};
+  if(g('bell')>0&&T>0) f.bell=s=>bin(g('bell'),T,BELL[s]);
+  if(N>0) f.hit=s=>bin(g('hit'),N,HIT[s]);
+  if(g('hit')>0) f.st=s=>bin(Math.min(g('st'),g('hit')),g('hit'),STC[s]);
+  if(g('s3n')||g('s4n')) f.shuki=s=>bin(Math.min(g('s3w'),g('s3n')),g('s3n'),SH3[s])+bin(Math.min(g('s4w'),g('s4n')),g('s4n'),SH4[s]);
+  if(g('homura')) f.ura=s=>bin(Math.min(g('ura'),g('homura')),g('homura'),URA[s]);
+  const stTot=g('st_tetsu')+g('st_shugo')+g('st_mizugi');
+  const chances=stTot+Math.max(0,g('hit')-g('st'));
+  const tk=g('t_bronze')+g('t_silver')+g('t_gold')+g('t_kirin')+g('t_rainbow');
+  if(chances>0&&T>0) f.trophy=s=>(s===1&&tk)?0:bin(tk,Math.max(chances,tk),trophyRate(s,T));
+  if(opt.voice){ const vc={}; let n=0; VOICE_KEYS.forEach(([k])=>{vc[k]=g(k);n+=vc[k];});
+    if(opt.mumeiConfirmOnly) vc.v_mumei=0; if(n) f.voice=s=>mult(vc,VOICE[s]); }
+  { const ic={}; let n=0; ITEM_KEYS.forEach(([k])=>{ic[k]=g(k);n+=ic[k];}); if(n) f.item=s=>mult(ic,ITEM[s]); }
+  { let any=false; for(let r=0;r<3;r++){if(g('c_f'+r)+g('c_m'+r)+g('c_b'+r))any=true;}
+    if(any) f.chara=s=>{let x=0;for(let r=0;r<3;r++)x+=mult({f:g('c_f'+r),m:g('c_m'+r),b:g('c_b'+r)},CHARA[r][s]);return x;}; }
+  if(g('st_tetsu')+g('st_shugo')) f.stscreen=s=>bin(g('st_shugo'),g('st_tetsu')+g('st_shugo'),SHUGO[s]);
+  return f;
+}
+function alive(st){ const c=st.c, a={}; SS.forEach(s=>a[s]=true);
+  CONFIRM.forEach(([k])=>{ let n=c[k]||0; if(k==='c_biba') n=(c.c_b0||0)+(c.c_b1||0)+(c.c_b2||0); if(n>0) SS.forEach(s=>{if(killed(k,s))a[s]=false;}); }); return a; }
+function posterior(st,opt,only){
+  const f=factors(st,opt), a=only?{1:1,2:1,3:1,4:1,5:1,6:1}:alive(st), lp={};
+  SS.forEach(s=>{ if(!a[s]){lp[s]=-Infinity;return;} let w=Math.log(1/6); for(const k in f){ if(only&&k!==only)continue; w+=W[k]*f[k](s);} lp[s]=w; });
+  const mx=Math.max(...SS.map(s=>lp[s])); const post={};
+  if(mx===-Infinity){SS.forEach(s=>post[s]=1/6);} else { let t=0; SS.forEach(s=>{post[s]=lp[s]===-Infinity?0:Math.exp(lp[s]-mx);t+=post[s];}); SS.forEach(s=>post[s]/=t); }
+  return {post,alive:a,keys:Object.keys(f),high:post[4]+post[5]+post[6],even:post[2]+post[4]+post[6],best:SS.reduce((b,s)=>post[s]>post[b]?s:b,1)};
+}
+
+/* ---------- 状態 ---------- */
+const KEY='kaimon-counter-v1';
+const blank=()=>({total:'',normal:'',c:{},charaR:0,opt:{voice:true,mumeiConfirmOnly:false},tab:'normal'});
+let st=blank();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s&&s.c) st=Object.assign(blank(),s);}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
+let minus=false, confirmReset=false;
+
+/* ---------- 画面 ---------- */
+const TABS=[['normal','通常時'],['voice','ボイス'],['chara','キャラ紹介'],['item','くじ・ST'],['conf','確定系'],['result','判定']];
+const $=s=>document.querySelector(s);
+const pct=x=>(x*100).toFixed(x>=.995||x<.005?0:1)+'%';
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+function tile(key,label,opts={}){
+  const n=st.c[key]||0; const conf=CONF_LABEL[key];
+  return `<button class="tile${conf?' conf':''}" data-k="${key}" aria-label="${esc(label)} ${n}回"><span class="nm">${esc(label)}${conf?`<br><small style="color:var(--brass)">${conf}</small>`:''}</span><span class="ct">${n}</span>${opts.rate?`<span class="rt">${opts.rate}</span>`:''}</button>`;
+}
+const rate=(k,n)=>k>0&&n>0?'1/'+(n/k).toFixed(1):'';
+const share=(k,n)=>n>0?(k/n*100).toFixed(1)+'%':'';
+
+function viewNormal(){
+  const g=k=>st.c[k]||0, T=+st.total||0, N=+st.normal||0;
+  return `<section class="card"><h2>ゲーム数 <small>データカウンターの数字を入れる</small></h2>
+   <div class="inputs"><label for="total">総ゲーム数<input id="total" inputmode="numeric" value="${esc(st.total)}" placeholder="例 3200"></label>
+   <label for="normal">通常時ゲーム数<input id="normal" inputmode="numeric" value="${esc(st.normal)}" placeholder="例 2250"></label></div>
+   <p class="note">通常時G数を入れないと初当り確率は判定に使いません。</p></section>
+   <section class="card"><h2>通常時</h2><div class="grid">
+   ${tile('bell','下段ベル',{rate:rate(g('bell'),T)})}${tile('hit','初当り（ボーナス全部）',{rate:rate(g('hit'),N)})}
+   ${tile('st','うちST突入',{rate:share(g('st'),g('hit'))})}</div>
+   <p class="note">STはカウンターの「ST」ではなく、当日履歴でSTに入った初当りの回数を数えます（ST中の当たりは入れない）。</p></section>
+   <section class="card"><h2>周期・裏景之</h2><div class="grid">
+   ${tile('s3n','3周期目に到達')}${tile('s3w','3周期目で当選',{rate:share(g('s3w'),g('s3n'))})}
+   ${tile('s4n','4周期目に到達')}${tile('s4w','4周期目で当選',{rate:share(g('s4w'),g('s4n'))})}
+   ${tile('homura','復讐の焔 成功')}${tile('ura','裏景之ST突入',{rate:share(g('ura'),g('homura'))})}</div></section>`;
+}
+function viewVoice(){
+  const n=VOICE_KEYS.reduce((a,[k])=>a+(st.c[k]||0),0);
+  return `<section class="card"><h2>サンド目ボイス <small>計 ${n}回</small></h2>
+   <div class="grid">${VOICE_KEYS.map(([k,l])=>tile(k,l,{rate:share(st.c[k]||0,n)})).join('')}</div>
+   <p class="note">女性：無名「弱くても」、菖蒲4種。男性：生駒4種、来栖2種。男性の割合が低いほど高設定、女性やシュコン・おまんじゅうは偶数寄り。</p></section>`;
+}
+function viewChara(){
+  const r=st.charaR, lab=['①〜5000G・8001G〜','②5001〜7000G','③7001〜8000G'];
+  const tot=k=>[0,1,2].reduce((a,i)=>a+(st.c[k+i]||0),0);
+  return `<section class="card"><h2>キャラ紹介</h2>
+   <div class="tags" role="group" aria-label="区間">${lab.map((l,i)=>`<button class="chip" data-r="${i}" aria-pressed="${r===i}">${l}</button>`).join('')}</div>
+   <div class="grid g3">${tile('c_f'+r,'女性（無名・菖蒲・鰍＆巣刈）')}${tile('c_m'+r,'男性（生駒・来栖・景之）')}${tile('c_b'+r,'美馬')}</div>
+   <p class="note">いま数えている区間を選んでから押します。全区間の合計：女性 ${tot('c_f')}・男性 ${tot('c_m')}・美馬 ${tot('c_b')}。美馬は4以上確定。</p></section>`;
+}
+function viewItem(){
+  const n=ITEM_KEYS.reduce((a,[k])=>a+(st.c[k]||0),0), m=ST_KEYS.reduce((a,[k])=>a+(st.c[k]||0),0);
+  return `<section class="card"><h2>アイテムくじ <small>計 ${n}回</small></h2>
+   <div class="grid">${ITEM_KEYS.map(([k,l])=>tile(k,l,{rate:share(st.c[k]||0,n)})).join('')}</div>
+   <p class="note">マイスロ表記では小吉＝「安心して遊技せよ」、中吉＝「良き知らせ迷う必要なし」と見ています。</p></section>
+   <section class="card"><h2>ST終了画面 <small>計 ${m}回</small></h2>
+   <div class="grid g3">${ST_KEYS.map(([k,l])=>tile(k,l,{rate:share(st.c[k]||0,m)})).join('')}</div></section>`;
+}
+function viewConf(){
+  return `<section class="card"><h2>確定・濃厚 <small>出たら該当しない設定を消す</small></h2>
+   <div class="grid">${CONF_KEYS.map(([k,l])=>tile(k,l)).join('')}</div>
+   <p class="note">ボイス・くじ・キャラ紹介の確定系は、それぞれのタブで数えれば自動で反映されます。</p></section>`;
+}
+function viewResult(r){
+  const d=SS.map(s=>`<div class="barrow${s===r.best?' best':''}${r.alive[s]?'':' dead'}"><span>設定${s}</span><div class="track"><div class="fill" style="width:${(r.post[s]*100).toFixed(1)}%"></div></div><span style="text-align:right">${pct(r.post[s])}</span></div>`).join('');
+  const rows=r.keys.map(k=>{const x=posterior(st,st.opt,k);return `<tr><td>${FNAME[k]}</td><td class="n">${pct(x.high)}</td><td class="n">設定${x.best}</td></tr>`;}).join('');
+  const alts=[];
+  if((st.c.v_mumei||0)>0&&st.opt.voice&&!st.opt.mumeiConfirmOnly) alts.push(['「普通じゃない」を確定のみで使う',posterior(st,{...st.opt,mumeiConfirmOnly:true}).high]);
+  if(st.opt.voice&&r.keys.includes('voice')) alts.push(['ボイスを使わない',posterior(st,{...st.opt,voice:false}).high]);
+  const dead=SS.filter(s=>!r.alive[s]);
+  return `<section class="card"><h2>判定</h2>
+   <div class="big"><div><span>設定4以上</span><b class="acc">${pct(r.high)}</b></div><div><span>最有力</span><b>設定${r.best}</b></div><div><span>偶数</span><b>${pct(r.even)}</b></div></div>
+   <div class="bars">${d}</div>
+   ${dead.length?`<p class="note">確定系で消えた設定：${dead.join('・')}</p>`:''}
+   ${alts.length?`<div class="alt">${alts.map(([l,v])=>`<div><span>${l}</span><b>4以上 ${pct(v)}</b></div>`).join('')}</div>`:''}
+   <div class="tags"><button class="chip" id="optVoice" aria-pressed="${st.opt.voice}">ボイスを使う</button><button class="chip" id="optMumei" aria-pressed="${st.opt.mumeiConfirmOnly}">「普通じゃない」は確定のみ</button></div></section>
+   <section class="card"><h2>要素ごとの見え方 <small>その要素だけで見たとき</small></h2>
+   ${rows?`<div style="overflow-x:auto"><table><thead><tr><th>要素</th><th class="n">4以上</th><th class="n">先頭</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">まだ判定に使えるデータがありません。</p>'}</section>
+   <section class="card"><h2>このツールの数値</h2><p class="note">下段ベル・初当り・ST突入・3/4周期・裏景之・トロフィー・キャラ紹介は解析サイトの公表値。ボイスとくじは設定1・6の実戦値をもとに設定2〜5を独自に割り振り、設定6が判明した2台のデータで補正しています。集合画面の出現率は推定値なので軽めに見ています。事前は各設定1/6。</p></section>`;
+}
+
+function render(){
+  const r=posterior(st,st.opt);
+  $('#hiTop').textContent=pct(r.high);
+  $('#mini').innerHTML=SS.map(s=>`<div class="${s===r.best?'best':''}${r.alive[s]?'':' dead'}">${s}:${(r.post[s]*100).toFixed(0)}</div>`).join('');
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${l}</button>`).join('');
+  const v={normal:viewNormal,voice:viewVoice,chara:viewChara,item:viewItem,conf:viewConf,result:()=>viewResult(r)}[st.tab]();
+  const tools=`<div class="toolbar"><button class="btn${minus?' on':''}" id="minus">${minus?'減らすモード中（タップで−1）':'押し間違いを直す（−1モード）'}</button>
+   ${confirmReset?`<span class="confirmbox">全部0に戻しますか？<button class="btn danger" id="resetYes">戻す</button><button class="btn" id="resetNo">やめる</button></span>`:'<button class="btn danger" id="reset">新しい台にする</button>'}</div>`;
+  const focusId=document.activeElement&&document.activeElement.id;
+  $('#app').innerHTML=v+tools;
+  document.body.classList.toggle('minus',minus);
+  if(focusId==='total'||focusId==='normal'){const el=document.getElementById(focusId);el.focus();const l=el.value.length;try{el.setSelectionRange(l,l);}catch(e){}}
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.tab){st.tab=t.dataset.tab;save();render();window.scrollTo(0,0);return;}
+  if(t.dataset.k){const k=t.dataset.k;st.c[k]=Math.max(0,(st.c[k]||0)+(minus?-1:1));save();render();
+    const nt=document.querySelector(`[data-k="${k}"]`); if(nt){nt.classList.add('flash');setTimeout(()=>nt.classList.remove('flash'),150);} return;}
+  if(t.dataset.r){st.charaR=+t.dataset.r;save();render();return;}
+  if(t.id==='minus'){minus=!minus;render();return;}
+  if(t.id==='reset'){confirmReset=true;render();return;}
+  if(t.id==='resetNo'){confirmReset=false;render();return;}
+  if(t.id==='resetYes'){const tab=st.tab;st=blank();st.tab=tab;confirmReset=false;minus=false;save();render();return;}
+  if(t.id==='optVoice'){st.opt.voice=!st.opt.voice;save();render();return;}
+  if(t.id==='optMumei'){st.opt.mumeiConfirmOnly=!st.opt.mumeiConfirmOnly;save();render();return;}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='total'||e.target.id==='normal'){st[e.target.id]=e.target.value.replace(/[^0-9]/g,'');save();
+    const r=posterior(st,st.opt); $('#hiTop').textContent=pct(r.high);
+    $('#mini').innerHTML=SS.map(s=>`<div class="${s===r.best?'best':''}${r.alive[s]?'':' dead'}">${s}:${(r.post[s]*100).toFixed(0)}</div>`).join('');}
+});
+document.addEventListener('change',e=>{if(e.target.id==='total'||e.target.id==='normal')render();});
+
+// 初めて開いたとき：使い方が分かるよう、例のデータを入れておく（「新しい台にする」で消える）
+try{ if(!localStorage.getItem(KEY)){ st.total='3200'; st.normal='2250'; st.c={bell:30,hit:11,st:7,v_f:14,v_m:9,v_k1:3,v_syukon:1,c_f0:7,c_m0:4,i_tsuranuki:2,i_tanju:2,i_jiketsu:1,st_tetsu:6}; st.tab='result'; st.example=true; } }catch(e){}
+window.__kaimon={posterior,factors};
+render();
+if(st.example){ $('#app').insertAdjacentHTML('afterbegin','<p class="note" style="background:var(--brass-soft);padding:8px 10px;border-radius:8px;color:var(--fg)">いま表示しているのは例のデータです。下の「新しい台にする」で0から数え始めます。</p>'); }
+})();
+</script>
+</body></html>
