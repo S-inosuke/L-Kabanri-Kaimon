@@ -143,6 +143,7 @@ body.minus #bellfab{background:var(--warn);border-color:var(--warn)}
 .flashsum b{font-family:var(--display);font-weight:400;font-size:20px;font-variant-numeric:tabular-nums}
 .flashsum div.all{background:var(--brass-soft)}
 .flashsum div.all b{color:var(--brass)}
+.cutbtn{width:100%;padding:12px;font-size:14px;border-color:var(--steel);color:var(--steel)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tile:active{transform:none}}
 </style>
@@ -309,6 +310,7 @@ function czAct(a,t,v){
     if(!hi&&v==='normal') st.c['fn_'+t]=(st.c['fn_'+t]||0)+1;   // 発光率は高確中以外の通常/発光だけで数える
     if(!hi&&v==='flash') st.c['fl_'+t]=(st.c['fl_'+t]||0)+1; }
   else if(a==='high'){ z.high[t]=!z.high[t]; }
+  else if(a==='cut'){ ['mumei','ikoma'].forEach(k=>{z.pts[k]=0;z.min[k]=0;z.high[k]=false;}); st.c.cuts=(st.c.cuts||0)+1; }
   else if(a==='min'){ const m=+v; if(z.pts[t]<m){ z.min[t]+=m-z.pts[t]; z.pts[t]=m; } else undoStack.pop(); }
   else if(a==='enter'||a==='douran'){ z.entry[t].push(Math.max(0,z.pts[t]-z.min[t])); z.pts[t]=0; z.min[t]=0; z.high[t]=false;
     const k=a==='douran'?'cz_douran':'cz_'+t; st.c[k]=(st.c[k]||0)+1; }
@@ -343,7 +345,9 @@ function viewNormal(){
    <section class="card"><h2>周期・裏景之</h2><div class="grid">
    ${tile('s3n','3周期目に到達')}${tile('s3w','3周期目で当選',{rate:share(g('s3w'),g('s3n'))})}
    ${tile('s4n','4周期目に到達')}${tile('s4w','4周期目で当選',{rate:share(g('s4w'),g('s4n'))})}
-   ${tile('homura','復讐の焔 成功')}${tile('ura','裏景之ST突入',{rate:share(g('ura'),g('homura'))})}</div></section>`;
+   ${tile('homura','復讐の焔 成功')}${tile('ura','裏景之ST突入',{rate:share(g('ura'),g('homura'))})}</div></section>
+   <section class="card"><h2>有利区間</h2><button class="btn cutbtn" data-cz="cut">有利切断（CZポイントを0に戻す）</button>
+   <p class="note">無名・生駒のたまっていたポイントと高確を0に戻します。発光率やCZ回数などの記録はそのまま残ります。押し間違えたら下の「取り消し」で戻せます。${(st.c.cuts||0)?` 今日の切断 ${st.c.cuts}回`:''}</p></section>`;
 }
 function viewVoice(){
   const n=VOICE_KEYS.reduce((a,[k])=>a+(st.c[k]||0),0);
