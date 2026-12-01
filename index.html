@@ -408,8 +408,8 @@ function render(){
     sh.innerHTML=`<div class="sheetin"><div class="sheethead"><h2>3択メモ <small>計${tri.length}回</small></h2><button id="sheetClose">閉じる</button></div>
      <div class="pick3"><button data-tri="左">左</button><button data-tri="中">中</button><button data-tri="右">右</button></div>
      <div class="tally">${['左','中','右'].map(k=>`<div>${k}<b>${cnt(k)}</b>${tri.length?(cnt(k)/tri.length*100).toFixed(0)+'%':''}</div>`).join('')}</div>
-     ${tri.length?`<div class="hist">${tri.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<span><em>${i+1}</em>${x.v} <em>${tm(x.at)}</em></span>`).join('')}</div>`:'<p class="note">まだ記録がありません。押した順に新しいものから並びます。</p>'}
-     <p class="note">間違えたら下の「取り消し」で1つ戻せます。</p></div>`; } }
+     ${tri.length?`<div class="hist">${tri.map((x,i)=>({x,i})).map(({x,i})=>`<span><em>${i+1}</em>${x.v} <em>${tm(x.at)}</em></span>`).join('')}</div>`:'<p class="note">まだ記録がありません。押した順に並び、新しいものが右下に来ます。</p>'}
+     <p class="note">間違えたら下の「取り消し」で1つ戻せます。</p></div>`; const hs=sh.querySelector('.hist'); if(hs&&hs.lastElementChild) hs.lastElementChild.style.cssText='border-color:var(--brass);background:var(--brass-soft);font-weight:700'; } }
   const tools=`<div class="toolbar"><button class="btn${minus?' on':''}" id="minus">${minus?'減らすモード中（タップで−1）':'押し間違いを直す（−1モード）'}</button>
    ${confirmReset?`<span class="confirmbox">全部0に戻しますか？<button class="btn danger" id="resetYes">戻す</button><button class="btn" id="resetNo">やめる</button></span>`:'<button class="btn danger" id="reset">新しい台にする</button>'}</div>`;
   const focusId=document.activeElement&&document.activeElement.id;
