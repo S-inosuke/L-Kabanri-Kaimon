@@ -112,12 +112,29 @@ td.n{text-align:right}
 .czfoot button{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .czfoot button:disabled{opacity:.4;cursor:default}
 .czrow button{flex:1 1 0;min-width:0}
-.bellfab{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;border:0;border-radius:999px;background:var(--steel);color:var(--panel);
-  padding:12px 18px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:baseline;gap:8px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.bellfab b{font-family:var(--display);font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
-.bellfab small{font-weight:400;font-size:11px;opacity:.8}
-body.minus .bellfab{background:var(--warn)}
-.bellfab.flash{transform:scale(1.06)}
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);
+  padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.bbin{max-width:640px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px}
+.bbin button{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:10px 6px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:flex;align-items:baseline;justify-content:center;gap:6px}
+.bbin button:disabled{opacity:.4;cursor:default}
+.bbin button[aria-expanded="true"]{background:var(--brass-soft);border-color:var(--brass)}
+#bellfab{background:var(--steel);border-color:var(--steel);color:var(--panel)}
+#bellfab b{font-family:var(--display);font-weight:400;font-size:20px;font-variant-numeric:tabular-nums;line-height:1}
+#bellfab small{font-weight:400;font-size:11px;opacity:.85}
+body.minus #bellfab{background:var(--warn);border-color:var(--warn)}
+#bellfab.flash{transform:scale(1.04)}
+.sheet{position:fixed;left:0;right:0;z-index:7;bottom:calc(64px + env(safe-area-inset-bottom,0px));padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+.sheetin{max-width:640px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:12px;display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}
+.pick3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pick3 button{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:16px 4px;font:inherit;font-weight:700;font-size:18px;cursor:pointer;touch-action:manipulation}
+.pick3 button:active{background:var(--brass-soft)}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted)}
+.tally b{display:block;font-size:18px;color:var(--fg)}
+.hist{display:flex;flex-wrap:wrap;gap:4px}
+.hist span{border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:12.5px;font-variant-numeric:tabular-nums;background:var(--bg)}
+.hist span em{font-style:normal;color:var(--muted);font-size:11px;margin-right:3px}
+.sheethead{display:flex;justify-content:space-between;align-items:center}
+.sheethead button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:4px}
 .flashsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
 .flashsum div{background:var(--bg);border-radius:8px;padding:6px 4px;display:flex;flex-direction:column}
 .flashsum span{font-size:11.5px;color:var(--muted)}
@@ -135,8 +152,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
   <nav class="tabs" role="tablist" id="tabs"></nav>
 </div></header>
 
-<div class="wrap" id="app" style="padding-top:12px;padding-bottom:72px"></div>
-<button class="bellfab" id="bellfab" data-k="bell" aria-label="下段ベル">ベル <b id="bellN">0</b><small id="bellR"></small></button>
+<div class="wrap" id="app" style="padding-top:12px;padding-bottom:84px"></div>
+<div class="sheet" id="sheet" hidden></div>
+<div class="bottombar"><div class="bbin">
+  <button id="undoBtn" disabled>取り消し</button>
+  <button id="memoBtn" aria-expanded="false" aria-controls="sheet">3択メモ</button>
+  <button id="bellfab" data-k="bell" aria-label="下段ベル">ベル <b id="bellN">0</b><small id="bellR"></small></button>
+</div></div>
 
 <script>
 (function(){
@@ -256,7 +278,7 @@ const blank=()=>({total:'',normal:'',c:{},charaR:0,opt:{voice:true,mumeiConfirmO
 let st=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s&&s.c) st=Object.assign(blank(),s);}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
-let minus=false, confirmReset=false;
+let minus=false, confirmReset=false, sheetOpen=false;
 
 /* ---------- 画面 ---------- */
 const TABS=[['normal','通常時'],['voice','ボイス'],['chara','キャラ紹介'],['item','くじ・ST'],['conf','確定系'],['result','判定']];
@@ -278,7 +300,7 @@ const CZ_MAX=150;
 const czInit=()=>({pts:{mumei:0,ikoma:0},high:{mumei:false,ikoma:false},min:{mumei:0,ikoma:0},entry:{mumei:[],ikoma:[]}});
 function czState(){ if(!st.cz) st.cz=czInit(); return st.cz; }
 let undoStack=[];
-function snap(){ undoStack.push(JSON.stringify({c:st.c,cz:st.cz})); if(undoStack.length>40) undoStack.shift(); }
+function snap(){ undoStack.push(JSON.stringify({c:st.c,cz:st.cz,tri:st.tri||[]})); if(undoStack.length>40) undoStack.shift(); }
 function czAct(a,t,v){
   const z=czState(); snap();
   if(a==='pt'){ const d=PT.find(x=>x[0]===v); const hi=z.high[t]; z.pts[t]+=hi?d[3]:d[2];
@@ -301,7 +323,7 @@ function viewCZ(){
   const czs=[['無名',g('cz_mumei')],['生駒',g('cz_ikoma')],['銅藍',g('cz_douran')]], czt=czs.reduce((a,x)=>a+x[1],0);
   const all=[...z.entry.mumei,...z.entry.ikoma];
   return `<section class="card czsec">${card('mumei')}${card('ikoma')}
-   <div class="czfoot"><span>合計発光 <b>${fr(fa,na)}</b> <small>(${fa}/${fa+na})</small></span><button data-cz="undo" ${undoStack.length?'':'disabled'}>1つ取り消す</button></div>
+   <div class="czfoot"><span>合計発光 <b>${fr(fa,na)}</b> <small>(${fa}/${fa+na})</small></span></div>
    <p class="note">CZ ${czs.map(([n,v])=>`${n}${v}`).join('・')}（計${czt}回${N&&czt?`、1/${(N/czt).toFixed(1)}`:''}）${all.length?` ／ 突入時 平均${(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1)}pt（無名 ${z.entry.mumei.join('・')||'-'}／生駒 ${z.entry.ikoma.join('・')||'-'}）`:''}</p>
    <p class="note">発光率の目安：設定1 約10%・設定6 約18%（実戦値）。高確中は発光率に数えません。残60・残15は90pt・135ptまで引き上げます。</p></section>`;
 }
@@ -373,6 +395,15 @@ function render(){
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${l}</button>`).join('');
   const v={normal:viewNormal,voice:viewVoice,chara:viewChara,item:viewItem,conf:viewConf,result:()=>viewResult(r)}[st.tab]();
   { const n=st.c.bell||0, T=+st.total||0; $('#bellN').textContent=n; $('#bellR').textContent=n&&T?'1/'+(T/n).toFixed(1):''; }
+  $('#undoBtn').disabled=!undoStack.length;
+  $('#memoBtn').setAttribute('aria-expanded',sheetOpen);
+  { const sh=$('#sheet'); sh.hidden=!sheetOpen; if(sheetOpen){ const tri=st.tri||[]; const cnt=k=>tri.filter(x=>x.v===k).length;
+    const tm=ms=>{const d=new Date(ms);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
+    sh.innerHTML=`<div class="sheetin"><div class="sheethead"><h2>3択メモ <small>計${tri.length}回</small></h2><button id="sheetClose">閉じる</button></div>
+     <div class="pick3"><button data-tri="左">左</button><button data-tri="中">中</button><button data-tri="右">右</button></div>
+     <div class="tally">${['左','中','右'].map(k=>`<div>${k}<b>${cnt(k)}</b>${tri.length?(cnt(k)/tri.length*100).toFixed(0)+'%':''}</div>`).join('')}</div>
+     ${tri.length?`<div class="hist">${tri.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<span><em>${i+1}</em>${x.v} <em>${tm(x.at)}</em></span>`).join('')}</div>`:'<p class="note">まだ記録がありません。押した順に新しいものから並びます。</p>'}
+     <p class="note">間違えたら下の「取り消し」で1つ戻せます。</p></div>`; } }
   const tools=`<div class="toolbar"><button class="btn${minus?' on':''}" id="minus">${minus?'減らすモード中（タップで−1）':'押し間違いを直す（−1モード）'}</button>
    ${confirmReset?`<span class="confirmbox">全部0に戻しますか？<button class="btn danger" id="resetYes">戻す</button><button class="btn" id="resetNo">やめる</button></span>`:'<button class="btn danger" id="reset">新しい台にする</button>'}</div>`;
   const focusId=document.activeElement&&document.activeElement.id;
@@ -384,14 +415,18 @@ function render(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t) return;
   if(t.dataset.tab){st.tab=t.dataset.tab;save();render();window.scrollTo(0,0);return;}
-  if(t.dataset.cz){ if(t.dataset.cz==='undo'){ const u=undoStack.pop(); if(u){const o=JSON.parse(u);st.c=o.c;st.cz=o.cz;} } else czAct(t.dataset.cz,t.dataset.t,t.dataset.v); save(); render(); return; }
-  if(t.dataset.k){const k=t.dataset.k;st.c[k]=Math.max(0,(st.c[k]||0)+(minus?-1:1));save();render();
+  if(t.id==='undoBtn'){ const u=undoStack.pop(); if(u){const o=JSON.parse(u);st.c=o.c;st.cz=o.cz;st.tri=o.tri;} save(); render(); return; }
+  if(t.id==='memoBtn'){ sheetOpen=!sheetOpen; render(); return; }
+  if(t.id==='sheetClose'){ sheetOpen=false; render(); return; }
+  if(t.dataset.tri){ snap(); (st.tri=st.tri||[]).push({v:t.dataset.tri,at:Date.now()}); save(); render(); return; }
+  if(t.dataset.cz){ czAct(t.dataset.cz,t.dataset.t,t.dataset.v); save(); render(); return; }
+  if(t.dataset.k){const k=t.dataset.k;if(!minus||(st.c[k]||0)>0)snap();st.c[k]=Math.max(0,(st.c[k]||0)+(minus?-1:1));save();render();
     const nt=document.querySelector(`.tile[data-k="${k}"]`)||(k==='bell'?$('#bellfab'):null); if(nt){nt.classList.add('flash');setTimeout(()=>nt.classList.remove('flash'),150);} return;}
   if(t.dataset.r){st.charaR=+t.dataset.r;save();render();return;}
   if(t.id==='minus'){minus=!minus;render();return;}
   if(t.id==='reset'){confirmReset=true;render();return;}
   if(t.id==='resetNo'){confirmReset=false;render();return;}
-  if(t.id==='resetYes'){const tab=st.tab;st=blank();undoStack=[];st.tab=tab;confirmReset=false;minus=false;save();render();return;}
+  if(t.id==='resetYes'){const tab=st.tab;st=blank();undoStack=[];sheetOpen=false;st.tab=tab;confirmReset=false;minus=false;save();render();return;}
   if(t.id==='optVoice'){st.opt.voice=!st.opt.voice;save();render();return;}
   if(t.id==='optMumei'){st.opt.mumeiConfirmOnly=!st.opt.mumeiConfirmOnly;save();render();return;}
 });
@@ -402,11 +437,8 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='total'||e.target.id==='normal')render();});
 
-// 初めて開いたとき：使い方が分かるよう、例のデータを入れておく（「新しい台にする」で消える）
-try{ if(!localStorage.getItem(KEY)){ st.total='3200'; st.normal='2250'; st.c={bell:30,hit:11,st:7,v_f:14,v_m:9,v_k1:3,v_syukon:1,c_f0:7,c_m0:4,i_tsuranuki:2,i_tanju:2,i_jiketsu:1,st_tetsu:6}; st.tab='result'; st.example=true; } }catch(e){}
 window.__kaimon={posterior,factors};
 render();
-if(st.example){ $('#app').insertAdjacentHTML('afterbegin','<p class="note" style="background:var(--brass-soft);padding:8px 10px;border-radius:8px;color:var(--fg)">いま表示しているのは例のデータです。下の「新しい台にする」で0から数え始めます。</p>'); }
 })();
 </script>
 </body></html>
