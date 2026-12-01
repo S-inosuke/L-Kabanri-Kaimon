@@ -168,10 +168,12 @@ function learn(base,field,strength){
     const r={}; for(const k in base[s]) r[k]=base[s][k]>0?(strength*base[s][k]+obs[k])/(strength+n):0; out[s]=norm(r);}); return out; }
 const VOICE=learn(VOICE0,'v',300), ITEM=learn(ITEM0,'i',150);
 const SHUGO={};SS.forEach(s=>SHUGO[s]=lerp(.007,.062,s));
+// チャンス目のCZポイント発光率（実戦値 設定1 約10%・設定6 約18%、間は直線。無名・生駒の別は数値がないので合算で判定）
+const FLASH={};SS.forEach(s=>FLASH[s]=lerp(.10,.18,s));
 
 /* ---------- 計算 ---------- */
-const W={bell:1,hit:1,st:1,chara:1,ura:1,trophy:1,shuki:.6,voice:.6,item:.5,stscreen:.5};
-const FNAME={bell:'下段ベル',hit:'初当り',st:'ST突入（初当り中）',shuki:'3・4周期目の当選',ura:'裏景之',trophy:'トロフィーの出やすさ',voice:'サンド目ボイス',item:'アイテムくじ',chara:'キャラ紹介',stscreen:'ST終了画面（集合）'};
+const W={bell:1,hit:1,st:1,chara:1,ura:1,trophy:1,shuki:.6,voice:.6,item:.5,stscreen:.5,flash:.5};
+const FNAME={bell:'下段ベル',hit:'初当り',st:'ST突入（初当り中）',shuki:'3・4周期目の当選',ura:'裏景之',trophy:'トロフィーの出やすさ',voice:'サンド目ボイス',item:'アイテムくじ',chara:'キャラ紹介',stscreen:'ST終了画面（集合）',flash:'チャンス目の発光'};
 const EPS=1e-9;
 const bin=(k,n,p)=>{if(n<=0)return 0;p=Math.min(Math.max(p,EPS),1-EPS);return k*Math.log(p)+(n-k)*Math.log(1-p);};
 const mult=(c,p)=>{let x=0;for(const k in c)if(c[k]>0)x+=c[k]*Math.log(Math.max(EPS,p[k]||EPS));return x;};
@@ -192,6 +194,7 @@ function factors(st,opt){
   { const ic={}; let n=0; ITEM_KEYS.forEach(([k])=>{ic[k]=g(k);n+=ic[k];}); if(n) f.item=s=>mult(ic,ITEM[s]); }
   { let any=false; for(let r=0;r<3;r++){if(g('c_f'+r)+g('c_m'+r)+g('c_b'+r))any=true;}
     if(any) f.chara=s=>{let x=0;for(let r=0;r<3;r++)x+=mult({f:g('c_f'+r),m:g('c_m'+r),b:g('c_b'+r)},CHARA[r][s]);return x;}; }
+  { const fl=g('fl_mumei')+g('fl_ikoma'), fn=fl+g('fn_mumei')+g('fn_ikoma'); if(fn) f.flash=s=>bin(fl,fn,FLASH[s]); }
   if(g('st_tetsu')+g('st_shugo')) f.stscreen=s=>bin(g('st_shugo'),g('st_tetsu')+g('st_shugo'),SHUGO[s]);
   return f;
 }
@@ -236,6 +239,10 @@ function viewNormal(){
    ${tile('bell','下段ベル',{rate:rate(g('bell'),T)})}${tile('hit','初当り（ボーナス全部）',{rate:rate(g('hit'),N)})}
    ${tile('st','うちST突入',{rate:share(g('st'),g('hit'))})}</div>
    <p class="note">STはカウンターの「ST」ではなく、当日履歴でSTに入った初当りの回数を数えます（ST中の当たりは入れない）。</p></section>
+   <section class="card"><h2>チャンス目（CZポイント）の発光</h2><div class="grid">
+   ${tile('fn_mumei','無名 通常')}${tile('fl_mumei','無名 発光',{rate:share(g('fl_mumei'),g('fl_mumei')+g('fn_mumei'))})}
+   ${tile('fn_ikoma','生駒 通常')}${tile('fl_ikoma','生駒 発光',{rate:share(g('fl_ikoma'),g('fl_ikoma')+g('fn_ikoma'))})}</div>
+   ${(()=>{const a=g('fl_mumei')+g('fl_ikoma'),n=a+g('fn_mumei')+g('fn_ikoma');return `<p class="note"><b style="color:var(--fg)">合計の発光率 ${n?(a/n*100).toFixed(1)+'%':'--'}</b>（${a}/${n}回）。目安：設定1 約10%、設定6 約18%（実戦値）。</p>`;})()}</section>
    <section class="card"><h2>周期・裏景之</h2><div class="grid">
    ${tile('s3n','3周期目に到達')}${tile('s3w','3周期目で当選',{rate:share(g('s3w'),g('s3n'))})}
    ${tile('s4n','4周期目に到達')}${tile('s4w','4周期目で当選',{rate:share(g('s4w'),g('s4n'))})}
@@ -283,7 +290,7 @@ function viewResult(r){
    <div class="tags"><button class="chip" id="optVoice" aria-pressed="${st.opt.voice}">ボイスを使う</button><button class="chip" id="optMumei" aria-pressed="${st.opt.mumeiConfirmOnly}">「普通じゃない」は確定のみ</button></div></section>
    <section class="card"><h2>要素ごとの見え方 <small>その要素だけで見たとき</small></h2>
    ${rows?`<div style="overflow-x:auto"><table><thead><tr><th>要素</th><th class="n">4以上</th><th class="n">先頭</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">まだ判定に使えるデータがありません。</p>'}</section>
-   <section class="card"><h2>このツールの数値</h2><p class="note">下段ベル・初当り・ST突入・3/4周期・裏景之・トロフィー・キャラ紹介は解析サイトの公表値。ボイスとくじは設定1・6の実戦値をもとに設定2〜5を独自に割り振り、設定6が判明した2台のデータで補正しています。集合画面の出現率は推定値なので軽めに見ています。事前は各設定1/6。</p></section>`;
+   <section class="card"><h2>このツールの数値</h2><p class="note">下段ベル・初当り・ST突入・3/4周期・裏景之・トロフィー・キャラ紹介は解析サイトの公表値。チャンス目の発光率は実戦値からの目安なので軽めに見ています。ボイスとくじは設定1・6の実戦値をもとに設定2〜5を独自に割り振り、設定6が判明した2台のデータで補正しています。集合画面の出現率は推定値なので軽めに見ています。事前は各設定1/6。</p></section>`;
 }
 
 function render(){
