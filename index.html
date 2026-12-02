@@ -144,6 +144,12 @@ body.minus #bellfab{background:var(--warn);border-color:var(--warn)}
 .flashsum div.all{background:var(--brass-soft)}
 .flashsum div.all b{color:var(--brass)}
 .cutbtn{width:100%;padding:12px;font-size:14px;border-color:var(--steel);color:var(--steel)}
+.imgbtn{width:100%;padding:12px;font-size:14px;background:var(--brass);border-color:var(--brass);color:var(--panel)}
+.imgov{position:fixed;inset:0;z-index:20;background:rgba(10,14,18,.82);display:flex;flex-direction:column;align-items:center;gap:10px;overflow:auto;
+  padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.imgov img{width:100%;max-width:560px;border-radius:8px;-webkit-touch-callout:default}
+.imgov p{color:#fff;font-size:13px;margin:0;text-align:center}
+.imgov .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tile:active{transform:none}}
 </style>
@@ -390,7 +396,7 @@ function viewResult(r){
   if((st.c.v_mumei||0)>0&&st.opt.voice&&!st.opt.mumeiConfirmOnly) alts.push(['「普通じゃない」を確定のみで使う',posterior(st,{...st.opt,mumeiConfirmOnly:true}).high]);
   if(st.opt.voice&&r.keys.includes('voice')) alts.push(['ボイスを使わない',posterior(st,{...st.opt,voice:false}).high]);
   const dead=SS.filter(s=>!r.alive[s]);
-  return `<section class="card"><h2>判定</h2>
+  return `<button class="btn imgbtn" id="imgBtn">この時点のデータを画像にする</button><section class="card"><h2>判定</h2>
    <div class="big"><div><span>設定4以上</span><b class="acc">${pct(r.high)}</b></div><div><span>最有力</span><b>設定${r.best}</b></div><div><span>偶数</span><b>${pct(r.even)}</b></div></div>
    <div class="bars">${d}</div>
    ${dead.length?`<p class="note">確定系で消えた設定：${dead.join('・')}</p>`:''}
@@ -428,6 +434,7 @@ function render(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t) return;
   if(t.dataset.tab){st.tab=t.dataset.tab;save();render();window.scrollTo(0,0);return;}
+  if(t.id==='imgBtn'){ showImage(); return; }
   if(t.id==='undoBtn'){ const u=undoStack.pop(); if(u){const o=JSON.parse(u);st.c=o.c;st.cz=o.cz;st.tri=o.tri;} save(); render(); return; }
   if(t.id==='memoBtn'){ sheetOpen=!sheetOpen; render(); return; }
   if(t.id==='sheetClose'){ sheetOpen=false; render(); return; }
@@ -450,7 +457,66 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='total'||e.target.id==='normal')render();});
 
-window.__kaimon={posterior,factors};
+
+/* ---------- 画像に書き出す ---------- */
+function makeImage(){
+  const r=posterior(st,st.opt), g=k=>st.c[k]||0, T=+st.total||0, N=+st.normal||0, z=czState();
+  const cs=getComputedStyle(document.documentElement), C=k=>cs.getPropertyValue(k).trim();
+  const W=1080, P=56, lines=[];
+  const pc=(a,n)=>n?(a/n*100).toFixed(1)+'%':'--', rt=(a,n)=>a&&n?'1/'+(n/a).toFixed(1):'--';
+  const sec=(t,rows)=>{ const rr=rows.filter(Boolean); if(rr.length) lines.push({h:t},...rr.map(x=>({r:x}))); };
+  sec('ゲーム数・通常時',[ (T||N)&&['総G / 通常G',`${T||'-'}G / ${N||'-'}G`], g('bell')&&['下段ベル',`${g('bell')}回  ${rt(g('bell'),T)}`],
+    g('hit')&&['初当り',`${g('hit')}回  ${rt(g('hit'),N)}`], g('hit')&&['うちST突入',`${g('st')}回  ${pc(g('st'),g('hit'))}`],
+    g('s3n')&&['3周期目 当選',`${g('s3w')}/${g('s3n')}`], g('s4n')&&['4周期目 当選',`${g('s4w')}/${g('s4n')}`], g('homura')&&['復讐の焔→裏景之',`${g('ura')}/${g('homura')}`] ]);
+  const fa=g('fl_mumei')+g('fl_ikoma'), fn=g('fn_mumei')+g('fn_ikoma'), all=[...z.entry.mumei,...z.entry.ikoma], czt=g('cz_mumei')+g('cz_ikoma')+g('cz_douran');
+  sec('CZ',[ (fa+fn)&&['発光率 無名 / 生駒',`${pc(g('fl_mumei'),g('fl_mumei')+g('fn_mumei'))} / ${pc(g('fl_ikoma'),g('fl_ikoma')+g('fn_ikoma'))}`],
+    (fa+fn)&&['発光率 合計',`${pc(fa,fa+fn)}  (${fa}/${fa+fn})`], czt&&['CZ 無名・生駒・銅藍',`${g('cz_mumei')}・${g('cz_ikoma')}・${g('cz_douran')}  計${czt}回 ${rt(czt,N)}`],
+    all.length&&['突入時ポイント 平均',`${(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1)}pt`],
+    ...[7,8,9].map(n=>{const w=g('k'+n+'w'),l=g('k'+n+'l');return w+l&&[`無名CZ ${n}体撃破→当選`,`${w}/${w+l}`];}), g('cuts')&&['有利切断',`${g('cuts')}回`] ]);
+  const vn=VOICE_KEYS.reduce((a,[k])=>a+g(k),0);
+  sec(`サンド目ボイス（${vn}回）`, vn?VOICE_KEYS.filter(([k])=>g(k)).map(([k,l])=>[l,`${g(k)}回  ${pc(g(k),vn)}`]):[]);
+  const cf=[0,1,2].reduce((a,i)=>a+g('c_f'+i),0), cm=[0,1,2].reduce((a,i)=>a+g('c_m'+i),0), cb=[0,1,2].reduce((a,i)=>a+g('c_b'+i),0);
+  sec('キャラ紹介',[ (cf+cm+cb)&&['女性 / 男性 / 美馬',`${cf} / ${cm} / ${cb}  (女性${pc(cf,cf+cm+cb)})`] ]);
+  const inn=ITEM_KEYS.reduce((a,[k])=>a+g(k),0);
+  sec(`アイテムくじ（${inn}回）`, inn?ITEM_KEYS.filter(([k])=>g(k)).map(([k,l])=>[l,`${g(k)}回  ${pc(g(k),inn)}`]):[]);
+  const sn=ST_KEYS.reduce((a,[k])=>a+g(k),0);
+  sec('ST終了画面', sn?ST_KEYS.filter(([k])=>g(k)).map(([k,l])=>[l,`${g(k)}回`]):[]);
+  sec('確定・濃厚', CONF_KEYS.filter(([k])=>g(k)).map(([k,l])=>[l,`${g(k)}回（${CONF_LABEL[k]}）`]));
+  const tri=st.tri||[];
+  sec(`3択メモ（${tri.length}回）`, tri.length?[['左 / 中 / 右',['左','中','右'].map(k=>tri.filter(x=>x.v===k).length).join(' / ')],['履歴',tri.map(x=>x.v).join(' ')]]:[]);
+  const H=P+150+60+6*58+40+lines.reduce((a,x)=>a+(x.h?78:50),0)+P;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const BF='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif', DF='"Dela Gothic One","Hiragino Sans",sans-serif';
+  x.fillStyle=C('--bg'); x.fillRect(0,0,W,H);
+  let y=P;
+  x.fillStyle=C('--fg'); x.font=`44px ${DF}`; x.textBaseline='top'; x.fillText('海門カウンター',P,y);
+  const d=new Date(); x.font=`28px ${BF}`; x.fillStyle=C('--muted'); x.textAlign='right';
+  x.fillText(`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,W-P,y+12); x.textAlign='left';
+  y+=80; x.fillStyle=C('--fg'); x.font=`30px ${BF}`; x.fillText('設定4以上',P,y+22);
+  x.font=`64px ${DF}`; x.fillStyle=C('--brass'); x.fillText(pct(r.high),P+170,y); 
+  x.font=`30px ${BF}`; x.fillStyle=C('--fg'); x.textAlign='right'; x.fillText(`最有力 設定${r.best} ／ 偶数 ${pct(r.even)}`,W-P,y+22); x.textAlign='left';
+  y+=130;
+  SS.forEach(s=>{ x.font=`28px ${BF}`; x.fillStyle=r.alive[s]?C('--fg'):C('--muted'); x.fillText('設定'+s,P,y+6);
+    const bx=P+120,bw=W-P*2-120-140; x.fillStyle=C('--bar'); x.fillRect(bx,y+4,bw,34);
+    x.fillStyle=s===r.best?C('--brass'):C('--steel'); x.fillRect(bx,y+4,bw*r.post[s],34);
+    x.fillStyle=C('--fg'); x.textAlign='right'; x.fillText(pct(r.post[s]),W-P,y+6); x.textAlign='left'; y+=58; });
+  y+=20;
+  lines.forEach(l=>{ if(l.h){ y+=24; x.fillStyle=C('--steel'); x.font=`bold 30px ${BF}`; x.fillText(l.h,P,y); y+=54; x.fillStyle=C('--line'); x.fillRect(P,y-10,W-P*2,2); }
+    else { x.font=`28px ${BF}`; x.fillStyle=C('--muted'); x.fillText(l.r[0],P,y); x.fillStyle=C('--fg'); x.textAlign='right';
+      let v=String(l.r[1]); while(x.measureText(v).width>W-P*2-360&&v.length>4) v=v.slice(0,-2)+'…'; x.fillText(v,W-P,y); x.textAlign='left'; y+=50; } });
+  return cv;
+}
+function showImage(){
+  let cv; try{ cv=makeImage(); }catch(e){ return; }
+  const url=cv.toDataURL('image/png'), framed=window.self!==window.top;
+  const ov=document.createElement('div'); ov.className='imgov';
+  ov.innerHTML=`<p>画像を長押しすると保存できます</p><img alt="遊技データのまとめ" src="${url}"><div class="row">${!framed?'<a class="btn" id="imgDl" download="kaimon.png" href="'+url+'">ダウンロード</a>':''}<button class="btn" id="imgShare" hidden>共有</button><button class="btn" id="imgClose">閉じる</button></div>`;
+  document.body.appendChild(ov);
+  const sh=ov.querySelector('#imgShare');
+  cv.toBlob(b=>{ try{ const f=new File([b],'kaimon.png',{type:'image/png'}); if(navigator.canShare&&navigator.canShare({files:[f]})){ sh.hidden=false; sh.onclick=()=>navigator.share({files:[f]}).catch(()=>{}); } }catch(e){} });
+  ov.querySelector('#imgClose').onclick=()=>ov.remove();
+}
+window.__kaimon={posterior,factors,makeImage};
 render();
 })();
 </script>
