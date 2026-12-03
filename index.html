@@ -150,6 +150,14 @@ body.minus #bellfab{background:var(--warn);border-color:var(--warn)}
 .imgov img{width:100%;max-width:560px;border-radius:8px;-webkit-touch-callout:default}
 .imgov p{color:#fff;font-size:13px;margin:0;text-align:center}
 .imgov .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tsgrid{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed}
+.tsgrid th{font-size:11.5px;color:var(--muted);font-weight:700;text-align:center;padding:2px 0;border:0}
+.tsgrid tbody th{text-align:left;color:var(--fg);font-size:13px;width:2.6em}
+.tsgrid td{padding:0;border:0}
+.tsgrid td.n{text-align:center;font-weight:700;font-size:13px}
+.tsc{width:100%;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:7px;font:inherit;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation}
+.tsc.has{background:var(--brass-soft);border-color:var(--brass);color:var(--fg)}
+body.minus .tsc{border-style:dashed;border-color:var(--warn)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tile:active{transform:none}}
 </style>
@@ -382,7 +390,17 @@ function viewItem(){
    <div class="grid">${ITEM_KEYS.map(([k,l])=>tile(k,l,{rate:share(st.c[k]||0,n)})).join('')}</div>
    <p class="note">マイスロ表記では小吉＝「安心して遊技せよ」、中吉＝「良き知らせ迷う必要なし」と見ています。</p></section>
    <section class="card"><h2>ST終了画面 <small>計 ${m}回</small></h2>
-   <div class="grid g3">${ST_KEYS.map(([k,l])=>tile(k,l,{rate:share(st.c[k]||0,m)})).join('')}</div></section>`;
+   <div class="grid g3">${ST_KEYS.map(([k,l])=>tile(k,l,{rate:share(st.c[k]||0,m)})).join('')}</div></section>`+viewTsura();
+}
+const TS_ROWS=[['lo','下位'],['up','上位'],['shin','真'],['ura','裏']], TS_COLS=[500,600,700,1000,2000,3000];
+function viewTsura(){
+  const g=k=>st.c[k]||0;
+  const tot=TS_ROWS.reduce((a,[r])=>a+TS_COLS.reduce((b,c)=>b+g('ts_'+r+'_'+c),0),0);
+  return `<section class="card"><h2>ツラヌキメモ <small>計 ${tot}回</small></h2>
+   <div style="overflow-x:auto"><table class="tsgrid"><thead><tr><th></th>${TS_COLS.map(c=>`<th>${c}</th>`).join('')}<th>計</th></tr></thead><tbody>
+   ${TS_ROWS.map(([r,l])=>`<tr><th>${l}</th>${TS_COLS.map(c=>{const k='ts_'+r+'_'+c;return `<td><button class="tsc${g(k)?' has':''}" data-k="${k}" aria-label="${l} ${c} ${g(k)}回">${g(k)}</button></td>`;}).join('')}<td class="n">${TS_COLS.reduce((b,c)=>b+g('ts_'+r+'_'+c),0)}</td></tr>`).join('')}
+   </tbody></table></div>
+   <p class="note">マスをタップで+1（−1モード中は−1）。設定差の数値はまだないので判定には入れず、記録だけしています。設定が分かった台のデータがたまれば検証できます。</p></section>`;
 }
 function viewConf(){
   return `<section class="card"><h2>確定・濃厚 <small>出たら該当しない設定を消す</small></h2>
@@ -481,6 +499,7 @@ function makeImage(){
   sec(`アイテムくじ（${inn}回）`, inn?ITEM_KEYS.filter(([k])=>g(k)).map(([k,l])=>[l,`${g(k)}回  ${pc(g(k),inn)}`]):[]);
   const sn=ST_KEYS.reduce((a,[k])=>a+g(k),0);
   sec('ST終了画面', sn?ST_KEYS.filter(([k])=>g(k)).map(([k,l])=>[l,`${g(k)}回`]):[]);
+  { const rows=TS_ROWS.map(([r,l])=>{const v=TS_COLS.map(c=>g('ts_'+r+'_'+c));return v.some(Boolean)&&[`ツラヌキ ${l}`,TS_COLS.map((c,i)=>v[i]?`${c}:${v[i]}`:'').filter(Boolean).join(' ')];}); sec('ツラヌキメモ',rows); }
   sec('確定・濃厚', CONF_KEYS.filter(([k])=>g(k)).map(([k,l])=>[l,`${g(k)}回（${CONF_LABEL[k]}）`]));
   const tri=st.tri||[];
   sec(`3択メモ（${tri.length}回）`, tri.length?[['左 / 中 / 右',['左','中','右'].map(k=>tri.filter(x=>x.v===k).length).join(' / ')],['履歴',tri.map(x=>x.v).join(' ')]]:[]);
