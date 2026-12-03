@@ -255,8 +255,10 @@ const FLASH={};SS.forEach(s=>FLASH[s]=lerp(.10,.18,s));
 /* ---------- 計算 ---------- */
 // 無名CZ 撃破数別のボーナス当選率（公表値）
 const KILL={7:{1:.500,2:.500,3:.504,4:.539,5:.547,6:.555},8:{1:.793,2:.793,3:.797,4:.832,5:.840,6:.848},9:{1:.891,2:.891,3:.895,4:.930,5:.938,6:.945}};
-const W={kill:1,bell:1,hit:1,st:1,chara:1,ura:1,trophy:1,shuki:.6,voice:.6,item:.5,stscreen:.5,flash:.5};
-const FNAME={kill:'無名CZの撃破数別当選',bell:'下段ベル',hit:'初当り',st:'ST突入（初当り中）',shuki:'3・4周期目の当選',ura:'裏景之',trophy:'トロフィーの出やすさ',voice:'サンド目ボイス',item:'アイテムくじ',chara:'キャラ紹介',stscreen:'ST終了画面（集合）',flash:'チャンス目の発光'};
+// 駿城ボーナス中 単チャンス目の3000pt振り分け（公式公表）
+const SHUN3K={1:.012,2:.02,3:.02,4:.02,5:.02,6:.023};
+const W={shun:1,kill:1,bell:1,hit:1,st:1,chara:1,ura:1,trophy:1,shuki:.6,voice:.6,item:.5,stscreen:.5,flash:.5};
+const FNAME={shun:'駿城中 単チャンス目3000pt',kill:'無名CZの撃破数別当選',bell:'下段ベル',hit:'初当り',st:'ST突入（初当り中）',shuki:'3・4周期目の当選',ura:'裏景之',trophy:'トロフィーの出やすさ',voice:'サンド目ボイス',item:'アイテムくじ',chara:'キャラ紹介',stscreen:'ST終了画面（集合）',flash:'チャンス目の発光'};
 const EPS=1e-9;
 const bin=(k,n,p)=>{if(n<=0)return 0;p=Math.min(Math.max(p,EPS),1-EPS);return k*Math.log(p)+(n-k)*Math.log(1-p);};
 const mult=(c,p)=>{let x=0;for(const k in c)if(c[k]>0)x+=c[k]*Math.log(Math.max(EPS,p[k]||EPS));return x;};
@@ -278,6 +280,7 @@ function factors(st,opt){
   { let any=false; for(let r=0;r<3;r++){if(g('c_f'+r)+g('c_m'+r)+g('c_b'+r))any=true;}
     if(any) f.chara=s=>{let x=0;for(let r=0;r<3;r++)x+=mult({f:g('c_f'+r),m:g('c_m'+r),b:g('c_b'+r)},CHARA[r][s]);return x;}; }
   { const fl=g('fl_mumei')+g('fl_ikoma'), fn=fl+g('fn_mumei')+g('fn_ikoma'); if(fn) f.flash=s=>bin(fl,fn,FLASH[s]); }
+  if(g('sc_3k')+g('sc_other')) f.shun=s=>bin(g('sc_3k'),g('sc_3k')+g('sc_other'),SHUN3K[s]);
   if([7,8,9].some(n=>g('k'+n+'w')+g('k'+n+'l'))) f.kill=s=>[7,8,9].reduce((a,n)=>a+bin(g('k'+n+'w'),g('k'+n+'w')+g('k'+n+'l'),KILL[n][s]),0);
   if(g('st_tetsu')+g('st_shugo')) f.stscreen=s=>bin(g('st_shugo'),g('st_tetsu')+g('st_shugo'),SHUGO[s]);
   return f;
@@ -355,6 +358,9 @@ function viewNormal(){
   return viewCZ()+`<section class="card"><h2>無名CZの撃破数 <small>7〜9体で終わったときだけ</small></h2>
    <div class="grid">${[7,8,9].map(n=>tile('k'+n+'w',n+'体 → 当選',{rate:kr(n)})+tile('k'+n+'l',n+'体 → ハズレ')).join('')}</div>
    <p class="note">当選率の公表値：7体 設定1 50.0%〜設定6 55.5%、8体 79.3%〜84.8%、9体 89.1%〜94.5%。設定4から上がります。</p></section>
+   <section class="card"><h2>駿城ボーナス中の単チャンス目</h2>
+   <div class="grid">${tile('sc_other','単チャンス目（3000pt以外）')}${tile('sc_3k','単チャンス目 → 3000pt',{rate:(g('sc_3k')+g('sc_other'))?`${g('sc_3k')}/${g('sc_3k')+g('sc_other')}`:''})}</div>
+   <p class="note">3000ptの振り分け（公式）：設定1 1.2%、設定2〜5 2.0%、設定6 2.3%。主に設定1かどうかの見分けに効きます。</p></section>
    <section class="card"><h2>ゲーム数 <small>データカウンターの数字を入れる</small></h2>
    <div class="inputs"><label for="total">総ゲーム数<input id="total" inputmode="numeric" value="${esc(st.total)}" placeholder="例 3200"></label>
    <label for="normal">通常時ゲーム数<input id="normal" inputmode="numeric" value="${esc(st.normal)}" placeholder="例 2250"></label></div>
@@ -422,7 +428,7 @@ function viewResult(r){
    <div class="tags"><button class="chip" id="optVoice" aria-pressed="${st.opt.voice}">ボイスを使う</button><button class="chip" id="optMumei" aria-pressed="${st.opt.mumeiConfirmOnly}">「普通じゃない」は確定のみ</button></div></section>
    <section class="card"><h2>要素ごとの見え方 <small>その要素だけで見たとき</small></h2>
    ${rows?`<div style="overflow-x:auto"><table><thead><tr><th>要素</th><th class="n">4以上</th><th class="n">先頭</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">まだ判定に使えるデータがありません。</p>'}</section>
-   <section class="card"><h2>このツールの数値</h2><p class="note">下段ベル・初当り・ST突入・3/4周期・裏景之・トロフィー・キャラ紹介は解析サイトの公表値。チャンス目の発光率は実戦値からの目安なので軽めに見ています。無名CZの撃破数別当選率も公表値。ボイスとくじは設定1・6の実戦値をもとに設定2〜5を独自に割り振り、設定6が判明した2台のデータで補正しています。集合画面の出現率は推定値なので軽めに見ています。事前は各設定1/6。</p></section>`;
+   <section class="card"><h2>このツールの数値</h2><p class="note">下段ベル・初当り・ST突入・3/4周期・裏景之・トロフィー・キャラ紹介は解析サイトの公表値。チャンス目の発光率は実戦値からの目安なので軽めに見ています。無名CZの撃破数別当選率と、駿城中の単チャンス目3000pt振り分けも公表値。ボイスとくじは設定1・6の実戦値をもとに設定2〜5を独自に割り振り、設定6が判明した2台のデータで補正しています。集合画面の出現率は推定値なので軽めに見ています。事前は各設定1/6。</p></section>`;
 }
 
 function render(){
@@ -487,6 +493,7 @@ function makeImage(){
     g('hit')&&['初当り',`${g('hit')}回  ${rt(g('hit'),N)}`], g('hit')&&['うちST突入',`${g('st')}回  ${pc(g('st'),g('hit'))}`],
     g('s3n')&&['3周期目 当選',`${g('s3w')}/${g('s3n')}`], g('s4n')&&['4周期目 当選',`${g('s4w')}/${g('s4n')}`], g('homura')&&['復讐の焔→裏景之',`${g('ura')}/${g('homura')}`] ]);
   const fa=g('fl_mumei')+g('fl_ikoma'), fn=g('fn_mumei')+g('fn_ikoma'), all=[...z.entry.mumei,...z.entry.ikoma], czt=g('cz_mumei')+g('cz_ikoma')+g('cz_douran');
+  sec('駿城ボーナス',[ (g('sc_3k')+g('sc_other'))&&['単チャンス目→3000pt',`${g('sc_3k')}/${g('sc_3k')+g('sc_other')}`] ]);
   sec('CZ',[ (fa+fn)&&['発光率 無名 / 生駒',`${pc(g('fl_mumei'),g('fl_mumei')+g('fn_mumei'))} / ${pc(g('fl_ikoma'),g('fl_ikoma')+g('fn_ikoma'))}`],
     (fa+fn)&&['発光率 合計',`${pc(fa,fa+fn)}  (${fa}/${fa+fn})`], czt&&['CZ 無名・生駒・銅藍',`${g('cz_mumei')}・${g('cz_ikoma')}・${g('cz_douran')}  計${czt}回 ${rt(czt,N)}`],
     all.length&&['突入時ポイント 平均',`${(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1)}pt`],
